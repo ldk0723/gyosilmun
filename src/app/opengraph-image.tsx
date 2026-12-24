@@ -9,8 +9,11 @@ export const contentType = 'image/png';
 export default async function Image() {
   const snap = getSnapshot();
   const { findings } = snap;
-  const pricePct = Math.round(findings.priceMentionRate * 1000) / 10;
-  const blogPct = Math.round(findings.blogDirectoryCitationRate * 100);
+  const pricePct = `${Math.round(findings.priceMentionRate * 1000) / 10}%`;
+  const blogPct = `${Math.round(findings.blogDirectoryCitationRate * 100)}%`;
+  const neisPct = `${Math.round(findings.neisMatchRate * 100)}%`;
+  const headerBadge = `GYOSILMUN · ${snap.weekStart}`;
+  const summaryLine = `${findings.totalRegions} Regions · ${findings.totalQuestions} Queries · ${findings.totalAcademies} Academies Verified`;
 
   return new ImageResponse(
     (
@@ -27,9 +30,17 @@ export default async function Image() {
           fontFamily: 'sans-serif',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            width: '100%',
+          }}
+        >
           <div
             style={{
+              display: 'flex',
               backgroundColor: '#164234',
               color: '#F6F3EC',
               padding: '10px 22px',
@@ -37,21 +48,29 @@ export default async function Image() {
               fontWeight: 700,
             }}
           >
-            GYOSILMUN · {snap.weekStart}
+            {headerBadge}
           </div>
-          <div style={{ fontSize: 24, color: '#57534A' }}>Source: GenRank.com + NEIS</div>
+          <div style={{ display: 'flex', fontSize: 24, color: '#57534A' }}>
+            Source: GenRank.com + NEIS
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ fontSize: 64, fontWeight: 700, color: '#191917', lineHeight: 1.15 }}>
+          <div
+            style={{
+              display: 'flex',
+              fontSize: 64,
+              fontWeight: 700,
+              color: '#191917',
+              lineHeight: 1.15,
+            }}
+          >
             GenRank x NEIS Academy Ledger
           </div>
-          <div style={{ fontSize: 32, color: '#57534A' }}>
-            {findings.totalRegions} Regions · {findings.totalQuestions} Queries · {findings.totalAcademies} Academies Verified
-          </div>
+          <div style={{ display: 'flex', fontSize: 32, color: '#57534A' }}>{summaryLine}</div>
         </div>
 
-        <div style={{ display: 'flex', gap: 28 }}>
+        <div style={{ display: 'flex', gap: 28, width: '100%' }}>
           <div
             style={{
               flex: 1,
@@ -62,10 +81,18 @@ export default async function Image() {
               flexDirection: 'column',
             }}
           >
-            <span style={{ fontSize: 22, color: '#57534A' }}>AI Price Mentioned</span>
-            <span style={{ fontSize: 48, fontWeight: 700, color: '#A83222', marginTop: 6 }}>
-              {pricePct}%
-            </span>
+            <div style={{ display: 'flex', fontSize: 22, color: '#57534A' }}>AI Price Mentioned</div>
+            <div
+              style={{
+                display: 'flex',
+                fontSize: 48,
+                fontWeight: 700,
+                color: '#A83222',
+                marginTop: 6,
+              }}
+            >
+              {pricePct}
+            </div>
           </div>
           <div
             style={{
@@ -77,10 +104,20 @@ export default async function Image() {
               flexDirection: 'column',
             }}
           >
-            <span style={{ fontSize: 22, color: '#57534A' }}>Blog &amp; Map Citations</span>
-            <span style={{ fontSize: 48, fontWeight: 700, color: '#191917', marginTop: 6 }}>
-              {blogPct}%
-            </span>
+            <div style={{ display: 'flex', fontSize: 22, color: '#57534A' }}>
+              Blog &amp; Map Citations
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                fontSize: 48,
+                fontWeight: 700,
+                color: '#191917',
+                marginTop: 6,
+              }}
+            >
+              {blogPct}
+            </div>
           </div>
           <div
             style={{
@@ -92,10 +129,18 @@ export default async function Image() {
               flexDirection: 'column',
             }}
           >
-            <span style={{ fontSize: 22, color: '#57534A' }}>NEIS Registered</span>
-            <span style={{ fontSize: 48, fontWeight: 700, color: '#164234', marginTop: 6 }}>
-              {Math.round(findings.neisMatchRate * 100)}%
-            </span>
+            <div style={{ display: 'flex', fontSize: 22, color: '#57534A' }}>NEIS Registered</div>
+            <div
+              style={{
+                display: 'flex',
+                fontSize: 48,
+                fontWeight: 700,
+                color: '#164234',
+                marginTop: 6,
+              }}
+            >
+              {neisPct}
+            </div>
           </div>
         </div>
       </div>
