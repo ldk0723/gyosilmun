@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+data/neis-cache.json
+data/geocode-cache.json
+.superpowers/
+.cache/
+.turbo/
+coverage/
+*.log
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
