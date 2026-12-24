@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
 import { SUBJECT_LEAVES } from '@/lib/regions-map';
 import type { RegionSummary, SubjectLeafKey } from '@/lib/types';
 
@@ -53,24 +52,16 @@ export function HomeFinderForm({ regions, questionCount }: HomeFinderFormProps) 
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-2 border-[var(--ink)] bg-[var(--surface)] p-4 sm:p-6 space-y-4"
+      className="bg-[var(--surface)] border border-[var(--hairline-strong)] rounded-lg p-3 sm:p-4"
+      aria-label="우리 동네 학원 대조표 찾기"
     >
-      <div className="border-b border-[var(--rule)] pb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-serif-ledger font-bold text-[19px] text-[var(--ink)]">
-          우리 동네 AI 추천 학원 대조하기
-        </h2>
-        <span className="text-[13px] text-[var(--muted)] tabular-nums">
-          {regions.length}개 학군 · {totalQuestions}개 과목
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <label className="block space-y-1.5">
-          <span className="text-[13px] font-semibold text-[var(--ink)]">지역</span>
+      <div className="grid grid-cols-1 sm:grid-cols-[1.2fr_1fr_1fr_auto] gap-3 items-end">
+        <label className="block space-y-1">
+          <span className="text-[12px] font-medium text-[var(--ink-muted)] px-0.5">지역</span>
           <select
             value={regionSlug}
             onChange={(e) => handleRegionChange(e.target.value)}
-            className="touch-target w-full border-2 border-[var(--rule)] focus:border-[var(--chalk)] bg-[var(--paper)] px-3 text-[16px] text-[var(--ink)] rounded-none"
+            className="touch-target w-full rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[15px] text-[var(--ink)]"
           >
             {regions.map((r) => (
               <option key={r.slug} value={r.slug}>
@@ -80,12 +71,12 @@ export function HomeFinderForm({ regions, questionCount }: HomeFinderFormProps) 
           </select>
         </label>
 
-        <label className="block space-y-1.5">
-          <span className="text-[13px] font-semibold text-[var(--ink)]">과목</span>
+        <label className="block space-y-1">
+          <span className="text-[12px] font-medium text-[var(--ink-muted)] px-0.5">과목</span>
           <select
             value={leafKey}
             onChange={(e) => setLeafKey(e.target.value as SubjectLeafKey)}
-            className="touch-target w-full border-2 border-[var(--rule)] focus:border-[var(--chalk)] bg-[var(--paper)] px-3 text-[16px] text-[var(--ink)] rounded-none"
+            className="touch-target w-full rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[15px] text-[var(--ink)]"
           >
             {availableLeaves.map((lk) => (
               <option key={lk} value={lk}>
@@ -95,12 +86,12 @@ export function HomeFinderForm({ regions, questionCount }: HomeFinderFormProps) 
           </select>
         </label>
 
-        <label className="block space-y-1.5">
-          <span className="text-[13px] font-semibold text-[var(--ink)]">월 교습비 예산</span>
+        <label className="block space-y-1">
+          <span className="text-[12px] font-medium text-[var(--ink-muted)] px-0.5">월 예산</span>
           <select
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
-            className="touch-target w-full border-2 border-[var(--rule)] focus:border-[var(--chalk)] bg-[var(--paper)] px-3 text-[16px] text-[var(--ink)] rounded-none"
+            className="touch-target w-full rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[15px] text-[var(--ink)]"
           >
             {BUDGET_PRESETS.map((p) => (
               <option key={p.label} value={p.value}>
@@ -109,15 +100,17 @@ export function HomeFinderForm({ regions, questionCount }: HomeFinderFormProps) 
             ))}
           </select>
         </label>
-      </div>
 
-      <button
-        type="submit"
-        className="touch-target w-full sm:w-auto px-6 py-3 bg-[var(--chalk)] text-[#f6f3ec] font-bold text-[16px] inline-flex items-center justify-center gap-2 hover:bg-[#103227] transition-colors cursor-pointer"
-      >
-        <span>교육청 등록증·교습비 대조하기</span>
-        <ArrowRight className="w-4 h-4 stroke-[2]" aria-hidden="true" />
-      </button>
+        <button
+          type="submit"
+          className="min-h-[46px] w-full sm:w-auto px-6 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#faf9f6] font-semibold text-[15px] whitespace-nowrap transition-colors cursor-pointer"
+        >
+          대조표 열기
+        </button>
+      </div>
+      <p className="text-[12px] text-[var(--ink-muted)] mt-2.5 px-0.5 tabular-nums">
+        전국 {regions.length}개 학군 · {totalQuestions}개 과목 질문 수록
+      </p>
     </form>
   );
 }

@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Download } from 'lucide-react';
 import { getSnapshot } from '@/lib/snapshot-store';
 import { formatKrwMan } from '@/lib/accessibility';
+import { ReportTableClient } from '@/components/ReportTableClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,123 +17,109 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function ReportPage() {
   const snap = getSnapshot();
   const { findings, regions } = snap;
+  const pricePct = Math.round(findings.priceMentionRate * 1000) / 10;
+  const matchPct = Math.round(findings.neisMatchRate * 100);
+  const disclosedPct = Math.round(findings.tuitionDisclosedRate * 100);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
-      <div className="space-y-3 border-b-2 border-[var(--ink)] pb-4">
-        <p className="text-[13px] text-[var(--muted)] tabular-nums">
-          측정 주 {snap.weekStart} · 방법론 v{snap.methodologyVersion} · 출처: GenRank.com
-        </p>
-        <h1 className="font-serif-ledger font-bold text-[28px] sm:text-[34px] text-[var(--ink)]">
-          전국 {findings.totalRegions}개 학군 AI 학원 추천 팩트표
-        </h1>
-        <p className="text-[15px] text-[var(--muted)]">
-          AI 6곳 답변 {findings.totalAiResponses.toLocaleString('ko-KR')}건과 교육부 나이스(NEIS) 학원교습소정보를
-          대조한 주간 집계입니다. 원자료는 CSV·JSON으로 바로 내려받을 수 있습니다.
-        </p>
-        <div className="no-print flex flex-wrap gap-2 pt-1">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
+        <div className="space-y-2 max-w-2xl">
+          <h1 className="display-heading text-[28px] sm:text-[36px] text-[var(--ink)]">
+            전국 {findings.totalRegions}개 학군 AI 학원 추천 팩트표
+          </h1>
+          <p className="text-[15px] text-[var(--ink-secondary)]">
+            AI {snap.models.length}곳 답변 {findings.totalAiResponses.toLocaleString('ko-KR')}건과 교육부 나이스(NEIS)
+            학원교습소정보를 대조한 주간 집계입니다. 측정 주 {snap.weekStart} · 방법론 v{snap.methodologyVersion} · 출처: GenRank.com
+          </p>
+        </div>
+
+        <div className="no-print flex flex-wrap gap-2">
           <a
             href="/api/export?format=csv"
-            className="touch-target px-4 bg-[var(--chalk)] text-[#f6f3ec] font-semibold text-[14px] inline-flex items-center gap-1.5"
+            className="touch-target px-4 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#faf9f6] font-semibold text-[14px] inline-flex items-center gap-1.5 transition-colors"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4" aria-hidden="true" />
             <span>CSV 내려받기</span>
           </a>
           <a
             href="/api/export?format=json"
-            className="touch-target px-4 border-2 border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] font-semibold text-[14px] inline-flex items-center gap-1.5"
+            className="touch-target px-4 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] font-semibold text-[14px] inline-flex items-center gap-1.5 hover:border-[var(--ink)] transition-colors"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4" aria-hidden="true" />
             <span>JSON 내려받기</span>
           </a>
         </div>
       </div>
 
-      {/* Nationwide table */}
-      <div className="overflow-x-auto border-2 border-[var(--ink)] bg-[var(--surface)]">
-        <table className="w-full text-left border-collapse min-w-[740px] text-[14px] tabular-nums">
-          <thead>
-            <tr className="border-b-2 border-[var(--ink)] bg-[var(--paper)]">
-              <th className="py-3 px-3 font-bold">학군</th>
-              <th className="py-3 px-3 font-bold text-right">과목 수</th>
-              <th className="py-3 px-3 font-bold text-right">분석 학원</th>
-              <th className="py-3 px-3 font-bold text-right">나이스 일치</th>
-              <th className="py-3 px-3 font-bold text-right">교습비 공개</th>
-              <th className="py-3 px-3 font-bold text-right">AI 수강료 언급</th>
-              <th className="py-3 px-3 font-bold text-right">공시 중앙값</th>
-              <th className="py-3 px-3 font-bold text-right">원문</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--rule)]">
-            {regions.map((r) => {
-              const deepLink = r.leaves[0]
-                ? `https://www.genrank.com/ko-kr/c/${encodeURIComponent(r.leaves[0])}/r/${encodeURIComponent(r.slug)}`
-                : 'https://www.genrank.com/ko-kr';
-              return (
-                <tr key={r.slug} className="hover:bg-[var(--paper)]/70">
-                  <td className="py-2.5 px-3 font-semibold">
-                    <Link
-                      href={`/r/${r.slug}`}
-                      className="underline underline-offset-4 hover:text-[var(--chalk)]"
-                    >
-                      {r.nameKo}
-                    </Link>
-                  </td>
-                  <td className="py-2.5 px-3 text-right">{r.questionCount}</td>
-                  <td className="py-2.5 px-3 text-right">{r.academyCount}</td>
-                  <td className="py-2.5 px-3 text-right">
-                    {r.neisMatchedCount} ({r.academyCount > 0 ? Math.round((r.neisMatchedCount / r.academyCount) * 100) : 0}%)
-                  </td>
-                  <td className="py-2.5 px-3 text-right">
-                    {r.tuitionDisclosedCount} ({r.neisMatchedCount > 0 ? Math.round((r.tuitionDisclosedCount / r.neisMatchedCount) * 100) : 0}%)
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-[var(--warn)]">
-                    {r.priceMentionCount}/{r.validResponseCount}건
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-semibold">
-                    {formatKrwMan(r.medianTuitionKrw)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right">
-                    <a
-                      href={deepLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[13px] text-[var(--chalk)] underline underline-offset-2 whitespace-nowrap"
-                    >
-                      GenRank ↗
-                    </a>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {/* 4-column national summary bar */}
+      <dl className="grid grid-cols-2 lg:grid-cols-4 gap-6 pb-6 border-b border-[var(--hairline)] tabular-nums">
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">측정 질문</dt>
+          <dd className="text-[28px] font-bold tracking-[-0.025em] text-[var(--ink)]">
+            {findings.totalQuestions}개
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">나이스 등록 일치율</dt>
+          <dd className="text-[28px] font-bold tracking-[-0.025em] text-[var(--accent)]">
+            {matchPct}%
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">공시 교습비 공개율</dt>
+          <dd className="text-[28px] font-bold tracking-[-0.025em] text-[var(--ink)]">
+            {disclosedPct}%
+            <span className="text-[13px] font-medium text-[var(--ink-muted)] ml-1.5">
+              중앙 {formatKrwMan(findings.nationalMedianTuitionKrw)}
+            </span>
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">AI 수강료 언급률</dt>
+          <dd className="text-[28px] font-bold tracking-[-0.025em] text-[var(--warn)]">
+            {pricePct}%
+          </dd>
+        </div>
+      </dl>
 
-      {/* Methodology & Limits */}
-      <section className="border border-[var(--rule)] bg-[var(--surface)] p-5 space-y-3 text-[14px] text-[var(--ink)]">
-        <h2 className="font-serif-ledger font-bold text-[19px]">측정 방법과 데이터 한계</h2>
-        <ul className="list-disc pl-5 space-y-1.5 text-[var(--muted)]">
-          <li>
-            <strong className="text-[var(--ink)]">GenRank 추천 데이터:</strong> 매주 일요일 AI {snap.models.length}곳에 개인화 없이
-            동일 질문을 던진 결과를 집계한 지표입니다. 추천 빈도가 교육 품질이나 합격률을 뜻하지 않습니다.
-          </li>
-          <li>
-            <strong className="text-[var(--ink)]">교육부 나이스(NEIS) 매칭:</strong> AI 추천 상호에서 지역·분관·접미사를
-            제거한 어간으로 시도교육청 학원교습소정보를 대조합니다. 본사 법인명이나 별칭으로 등록된 학원은 &lsquo;등록명
-            미일치&rsquo;로 남으며, 이는 불법·미등록 학원 판정이 아닙니다.
-          </li>
-          <li>
-            <strong className="text-[var(--ink)]">공시 교습비 미기재:</strong> 교육청 공개 자료의 교습비 칸이 비어 있는
-            곳은 &lsquo;공시 미기재&rsquo;로만 표시하며 0원이나 추정 금액으로 채우지 않습니다. 대형 입시학원 다수는
-            오프라인 게시표·교육청 원문 조회로 확인해야 합니다.
-          </li>
-          <li>
-            <strong className="text-[var(--ink)]">거리 산출:</strong> 도로명 대표 위치 기준 직선거리를 바탕으로
-            도보(약 4km/h)·대중교통 이동시간을 근사합니다. 좌표가 확인되지 않은 주소는 임의 좌표를 쓰지 않고
-            &lsquo;좌표 미확인&rsquo;으로 표기합니다.
-          </li>
-        </ul>
+      <ReportTableClient regions={regions} />
+
+      {/* 2x2 editorial grid for methodology & limits */}
+      <section className="border-t border-[var(--hairline)] pt-8 space-y-5">
+        <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+          측정 방법과 데이터 한계
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6 text-[14px] text-[var(--ink-secondary)] leading-relaxed">
+          <div className="space-y-1.5">
+            <h3 className="font-semibold text-[15px] text-[var(--ink)]">GenRank 추천 데이터</h3>
+            <p>
+              매주 일요일 AI {snap.models.length}곳에 개인화 없이 동일 질문을 던진 결과를 집계한 지표입니다.
+              추천 빈도가 교육 품질이나 합격률을 뜻하지 않습니다.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="font-semibold text-[15px] text-[var(--ink)]">교육부 나이스(NEIS) 매칭</h3>
+            <p>
+              AI 추천 상호에서 지역·분관·접미사를 제거한 어간으로 시도교육청 학원교습소정보를 대조합니다.
+              본사 법인명이나 별칭으로 등록된 학원은 &lsquo;등록명 미일치&rsquo;로 남으며, 이는 불법·미등록 학원 판정이 아닙니다.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="font-semibold text-[15px] text-[var(--ink)]">공시 교습비 미기재</h3>
+            <p>
+              교육청 공개 자료의 교습비 칸이 비어 있는 곳은 &lsquo;공시 미기재&rsquo;로만 표시하며 0원이나 추정 금액으로 채우지 않습니다.
+              대형 입시학원 다수는 오프라인 게시표·교육청 원문 조회로 확인해야 합니다.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="font-semibold text-[15px] text-[var(--ink)]">거리 산출</h3>
+            <p>
+              도로명 대표 위치 기준 직선거리를 바탕으로 도보(약 4km/h)·대중교통 이동시간을 근사합니다.
+              좌표가 확인되지 않은 주소는 임의 좌표를 쓰지 않고 &lsquo;좌표 미확인&rsquo;으로 표기합니다.
+            </p>
+          </div>
+        </div>
       </section>
     </div>
   );

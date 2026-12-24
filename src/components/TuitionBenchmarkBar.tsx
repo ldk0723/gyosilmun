@@ -21,15 +21,15 @@ export function TuitionBenchmarkBar({
     benchmark.maxKrw === null
   ) {
     return (
-      <section className="border border-[var(--rule)] bg-[var(--surface)] p-4 sm:p-5">
+      <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg p-5 space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-serif-ledger font-bold text-[18px] text-[var(--ink)]">
-            {regionLabel} {subjectLabel} 교육청 공시 교습비 기준선
+          <h2 className="font-bold text-[16px] text-[var(--ink)] tracking-[-0.015em]">
+            {regionLabel} {subjectLabel} 공시 교습비 기준선
           </h2>
-          <span className="text-[13px] text-[var(--muted)]">출처: 교육부 나이스(NEIS)</span>
+          <span className="text-[12px] text-[var(--ink-muted)]">교육부 나이스(NEIS)</span>
         </div>
-        <p className="text-[15px] text-[var(--muted)] mt-2">
-          현재 표본 {benchmark.sampleCount}곳 중 공개 응답에 교습비가 기재된 곳이 없습니다.
+        <p className="text-[14px] text-[var(--ink-secondary)] leading-relaxed">
+          표본 {benchmark.sampleCount}곳 중 공개 응답에 교습비가 기재된 곳이 없습니다.
           미기재 학원은 0원이 아니며, 상담 시 교습비 게시표를 직접 확인해야 합니다.
         </p>
       </section>
@@ -39,60 +39,89 @@ export function TuitionBenchmarkBar({
   const rangeMin = Math.min(benchmark.minKrw, budgetKrw ?? benchmark.minKrw);
   const rangeMax = Math.max(benchmark.maxKrw, budgetKrw ?? benchmark.maxKrw);
   const span = Math.max(1, rangeMax - rangeMin);
-  const pos = (v: number) => `${Math.max(0, Math.min(100, ((v - rangeMin) / span) * 100))}%`;
+  const pct = (v: number) => Math.max(0, Math.min(100, ((v - rangeMin) / span) * 100));
+  const minPct = pct(benchmark.minKrw);
+  const medianPct = pct(benchmark.medianKrw);
+  const maxPct = pct(benchmark.maxKrw);
+  const budgetPct = budgetKrw !== null ? pct(budgetKrw) : null;
+
+  const budgetLabelAlign =
+    budgetPct !== null
+      ? budgetPct < 20
+        ? 'left-0 translate-x-0'
+        : budgetPct > 80
+          ? 'right-0 translate-x-0'
+          : 'left-1/2 -translate-x-1/2'
+      : '';
 
   return (
-    <section className="border border-[var(--rule)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule)] pb-2.5">
-        <h2 className="font-serif-ledger font-bold text-[18px] text-[var(--ink)]">
-          {regionLabel} {subjectLabel} 공시 교습비 기준선
+    <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg p-5 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-bold text-[16px] text-[var(--ink)] tracking-[-0.015em]">
+          공시 교습비 기준선
         </h2>
-        <span className="text-[13px] text-[var(--muted)] tabular-nums">
-          표본 {benchmark.sampleCount}곳 중 공개 {benchmark.disclosedCount}곳 · 교육부 나이스
+        <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+          표본 {benchmark.sampleCount}곳 중 공개 {benchmark.disclosedCount}곳 · 나이스
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-        <div className="border border-[var(--rule)] bg-[var(--paper)] py-2 px-1">
-          <div className="text-[12px] text-[var(--muted)]">최저</div>
-          <div className="font-bold text-[15px] sm:text-[17px]">{formatKrwMan(benchmark.minKrw)}</div>
+      <dl className="grid grid-cols-3 gap-3 tabular-nums">
+        <div className="space-y-0.5">
+          <dt className="text-[12px] text-[var(--ink-muted)]">최저</dt>
+          <dd className="font-bold text-[16px] sm:text-[18px] text-[var(--ink)]">
+            {formatKrwMan(benchmark.minKrw)}
+          </dd>
         </div>
-        <div className="border-2 border-[var(--chalk)] bg-[var(--chalk-soft)] py-2 px-1">
-          <div className="text-[12px] text-[var(--chalk)] font-semibold">중앙값</div>
-          <div className="font-bold text-[15px] sm:text-[17px] text-[var(--chalk)]">
+        <div className="space-y-0.5 border-x border-[var(--hairline)] px-3">
+          <dt className="text-[12px] text-[var(--accent)] font-medium">중앙값</dt>
+          <dd className="font-bold text-[16px] sm:text-[18px] text-[var(--accent)]">
             {formatKrwMan(benchmark.medianKrw)}
-          </div>
+          </dd>
         </div>
-        <div className="border border-[var(--rule)] bg-[var(--paper)] py-2 px-1">
-          <div className="text-[12px] text-[var(--muted)]">최고</div>
-          <div className="font-bold text-[15px] sm:text-[17px]">{formatKrwMan(benchmark.maxKrw)}</div>
+        <div className="space-y-0.5 text-right">
+          <dt className="text-[12px] text-[var(--ink-muted)]">최고</dt>
+          <dd className="font-bold text-[16px] sm:text-[18px] text-[var(--ink)]">
+            {formatKrwMan(benchmark.maxKrw)}
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      <div className="pt-4 pb-2 relative">
-        <div className="h-2.5 w-full bg-[var(--paper)] border border-[var(--rule)] relative">
+      <div className="pt-6 pb-1 relative">
+        {budgetKrw !== null && budgetPct !== null && (
+          <div className="relative h-4 mb-1">
+            <span
+              className={`absolute top-0 text-[11px] font-semibold text-[var(--warn)] whitespace-nowrap tabular-nums ${budgetLabelAlign}`}
+              style={
+                budgetPct < 20
+                  ? { left: 0 }
+                  : budgetPct > 80
+                    ? { right: 0 }
+                    : { left: `${budgetPct}%`, transform: 'translateX(-50%)' }
+              }
+            >
+              내 예산 {formatKrwMan(budgetKrw)}
+            </span>
+          </div>
+        )}
+        <div className="h-2.5 w-full rounded-full bg-[var(--surface-subtle)] relative">
           <div
-            className="absolute top-0 bottom-0 bg-[var(--chalk)]/30"
+            className="absolute top-0 bottom-0 rounded-full bg-[var(--accent)]/25"
             style={{
-              left: pos(benchmark.minKrw),
-              right: `${100 - Math.max(0, Math.min(100, ((benchmark.maxKrw - rangeMin) / span) * 100))}%`,
+              left: `${minPct}%`,
+              width: `${Math.max(2, maxPct - minPct)}%`,
             }}
           />
           <div
-            className="absolute -top-1.5 w-1 h-5 bg-[var(--chalk)]"
-            style={{ left: pos(benchmark.medianKrw) }}
+            className="absolute -top-1 w-1 h-4.5 rounded-full bg-[var(--accent)] -translate-x-1/2"
+            style={{ left: `${medianPct}%` }}
             title={`중앙값 ${formatKrwMan(benchmark.medianKrw)}`}
           />
-          {budgetKrw !== null && (
+          {budgetKrw !== null && budgetPct !== null && (
             <div
-              className="absolute -top-3 w-0.5 h-8 bg-[var(--warn)]"
-              style={{ left: pos(budgetKrw) }}
+              className="absolute -top-1.5 w-0.5 h-5.5 bg-[var(--warn)] -translate-x-1/2"
+              style={{ left: `${budgetPct}%` }}
               title={`내 예산 ${formatKrwMan(budgetKrw)}`}
-            >
-              <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[11px] font-bold text-[var(--warn)] whitespace-nowrap">
-                내 예산 {formatKrwMan(budgetKrw)}
-              </span>
-            </div>
+            />
           )}
         </div>
       </div>

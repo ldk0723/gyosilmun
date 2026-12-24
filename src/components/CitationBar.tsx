@@ -1,12 +1,12 @@
 import type { CitationCategoryKey, CitationSummary } from '@/lib/types';
 
 const BUCKET_META: Array<{ key: CitationCategoryKey; label: string; color: string }> = [
-  { key: 'blogPortal', label: '블로그·포털', color: '#a83222' },
-  { key: 'mapDirectory', label: '지도·학원목록', color: '#8a5209' },
-  { key: 'videoSocial', label: '영상·SNS', color: '#5b5344' },
-  { key: 'community', label: '커뮤니티', color: '#7a7265' },
-  { key: 'officialOrMedia', label: '공공·언론', color: '#164234' },
-  { key: 'other', label: '공식웹·기타', color: '#b8b0a0' },
+  { key: 'blogPortal', label: '블로그·포털', color: '#b23322' },
+  { key: 'mapDirectory', label: '지도·학원목록', color: '#b06e12' },
+  { key: 'videoSocial', label: '영상·SNS', color: '#5c615d' },
+  { key: 'community', label: '커뮤니티', color: '#8a8f8b' },
+  { key: 'officialOrMedia', label: '공공·언론', color: '#144535' },
+  { key: 'other', label: '공식웹·기타', color: '#d2cec2' },
 ];
 
 interface CitationBarProps {
@@ -28,46 +28,46 @@ export function CitationBar({
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
   return (
-    <section className="border border-[var(--rule)] bg-[var(--surface)] p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule)] pb-2.5">
-        <h2 className="font-serif-ledger font-bold text-[18px] text-[var(--ink)]">
+    <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg p-5 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-bold text-[16px] text-[var(--ink)] tracking-[-0.015em]">
           AI 추천 근거 성분표
         </h2>
-        <span className="text-[13px] text-[var(--muted)] tabular-nums">
-          측정 주 {weekStart} · 출처:{' '}
+        <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+          {weekStart} ·{' '}
           <a
             href={questionUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-2 text-[var(--chalk)] font-medium"
+            className="underline underline-offset-4 text-[var(--accent)] font-medium"
           >
             GenRank.com ↗
           </a>
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[15px]">
-        <div className="border border-[var(--rule)] bg-[var(--paper)] p-3">
-          <p className="text-[13px] text-[var(--muted)]">AI 답변 중 수강료 금액 언급</p>
-          <p className="font-bold text-[20px] tabular-nums mt-0.5 text-[var(--warn)]">
-            {validResponseCount > 0 ? `${priceMentionCount} / ${validResponseCount}건` : '측정 답변 없음'}
-          </p>
+      <dl className="grid grid-cols-2 gap-4 tabular-nums">
+        <div className="space-y-0.5">
+          <dt className="text-[12px] text-[var(--ink-muted)]">수강료 금액 언급</dt>
+          <dd className="font-bold text-[18px] text-[var(--warn)]">
+            {validResponseCount > 0 ? `${priceMentionCount} / ${validResponseCount}건` : '측정 없음'}
+          </dd>
         </div>
-        <div className="border border-[var(--rule)] bg-[var(--paper)] p-3">
-          <p className="text-[13px] text-[var(--muted)]">블로그·지도·목록 의존 비율</p>
-          <p className="font-bold text-[20px] tabular-nums mt-0.5 text-[var(--ink)]">
+        <div className="space-y-0.5">
+          <dt className="text-[12px] text-[var(--ink-muted)]">블로그·지도·목록</dt>
+          <dd className="font-bold text-[18px] text-[var(--ink)]">
             {total > 0 ? `${Math.round(citations.blogDirectoryRate * 100)}%` : '인용 없음'}
-            <span className="text-[13px] font-normal text-[var(--muted)] ml-1.5">
-              (공공 출처 {citations.publicCitationCount}건)
+            <span className="text-[12px] font-normal text-[var(--ink-muted)] ml-1.5">
+              공공 {citations.publicCitationCount}건
             </span>
-          </p>
+          </dd>
         </div>
-      </div>
+      </dl>
 
       {total > 0 ? (
-        <>
+        <div className="space-y-3">
           <div
-            className="flex w-full h-5 overflow-hidden border border-[var(--ink)]"
+            className="flex w-full h-2.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]"
             role="img"
             aria-label={`인용 출처 총 ${total}건 중 블로그 및 지도 목록 ${Math.round(citations.blogDirectoryRate * 100)}%`}
           >
@@ -85,19 +85,19 @@ export function CitationBar({
             })}
           </div>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-[var(--ink)]">
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-[var(--ink-secondary)]">
             {BUCKET_META.map((b) => {
               const count = citations.buckets[b.key];
               if (count === 0) return null;
               return (
                 <span key={b.key} className="inline-flex items-center gap-1.5 tabular-nums">
                   <span
-                    className="inline-block w-3 h-3 border border-[var(--ink)]/30"
+                    className="status-dot"
                     style={{ backgroundColor: b.color }}
                     aria-hidden="true"
                   />
                   <span>
-                    {b.label} <strong>{count}건</strong> ({pct(count)}%)
+                    {b.label} <strong className="text-[var(--ink)] font-semibold">{count}</strong> ({pct(count)}%)
                   </span>
                 </span>
               );
@@ -105,24 +105,18 @@ export function CitationBar({
           </div>
 
           {citations.topDomains.length > 0 && (
-            <div className="pt-2 border-t border-[var(--rule)]">
-              <p className="text-[13px] text-[var(--muted)] mb-2">자주 인용된 상위 도메인</p>
-              <div className="flex flex-wrap gap-2">
-                {citations.topDomains.slice(0, 6).map((d) => (
-                  <span
-                    key={d.domain}
-                    className="inline-flex items-center gap-1.5 border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 text-[13px] tabular-nums"
-                  >
-                    <span className="font-medium text-[var(--ink)]">{d.domain}</span>
-                    <span className="text-[var(--muted)]">{d.count}건</span>
-                  </span>
-                ))}
-              </div>
+            <div className="pt-2.5 border-t border-[var(--hairline)] flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--ink-muted)] tabular-nums">
+              <span className="shrink-0">상위 도메인:</span>
+              {citations.topDomains.slice(0, 5).map((d) => (
+                <span key={d.domain} className="text-[var(--ink-secondary)]">
+                  {d.domain} <strong className="text-[var(--ink)] font-medium">{d.count}</strong>
+                </span>
+              ))}
             </div>
           )}
-        </>
+        </div>
       ) : (
-        <p className="text-[14px] text-[var(--muted)]">
+        <p className="text-[13px] text-[var(--ink-muted)]">
           이번 주 측정 응답에 외부 인용 링크가 기록되지 않았습니다.
         </p>
       )}

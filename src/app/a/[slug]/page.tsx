@@ -5,6 +5,7 @@ import { ExternalLink, MapPin, Phone } from 'lucide-react';
 import { getAcademyBySlug, getSnapshot } from '@/lib/snapshot-store';
 import { getRegionMeta, getSubjectMeta } from '@/lib/regions-map';
 import { STATUTORY_REFUND_RULES, buildConsultationChecklist, formatKrwMan } from '@/lib/accessibility';
+import { PrintChecklistButton } from '@/components/PrintChecklistButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,100 +55,115 @@ export default async function AcademyDetailPage({
   const cleanTel = neis.tel && !/0000-0000/.test(neis.tel) ? neis.tel : null;
   const mapUrl = `https://map.naver.com/p/search/${encodeURIComponent(neis.roadAddress || academy.name)}`;
 
+  const statusDot =
+    neis.status === 'exact'
+      ? 'bg-[var(--accent)]'
+      : neis.status === 'closed_or_paused'
+        ? 'bg-[var(--warn)]'
+        : neis.status === 'unmatched'
+          ? 'bg-[var(--ink-muted)]'
+          : 'bg-[var(--caution)]';
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
-      <nav aria-label="경로" className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted)]">
-        <Link href="/" className="hover:underline">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <nav aria-label="경로" className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-muted)]">
+        <Link href="/" className="hover:text-[var(--ink)] hover:underline underline-offset-4">
           홈
         </Link>
         <span>/</span>
-        <Link href={`/r/${academy.regionSlug}`} className="hover:underline">
+        <Link href={`/r/${academy.regionSlug}`} className="hover:text-[var(--ink)] hover:underline underline-offset-4">
           {regionMeta?.nameKo ?? academy.regionSlug}
         </Link>
         <span>/</span>
-        <Link href={`/q/${question.slug}`} className="hover:underline">
+        <Link href={`/q/${question.slug}`} className="hover:text-[var(--ink)] hover:underline underline-offset-4">
           {subjectMeta?.label ?? academy.leafKey}
         </Link>
       </nav>
 
-      {/* Official Registration Card */}
-      <section className="border-2 border-[var(--ink)] bg-[var(--surface)]">
-        <div className="px-5 py-3 bg-[var(--chalk)] text-[#f6f3ec] flex flex-wrap items-baseline justify-between gap-2">
-          <span className="font-serif-ledger font-bold text-[16px]">
-            교육청 학원 등록 정보 × AI 추천 대조표
-          </span>
-          <span className="text-[12px] opacity-85 tabular-nums">
-            측정 주 {question.weekStart} · 출처: GenRank.com
-          </span>
-        </div>
-
-        <div className="p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="font-serif-ledger font-bold text-[26px] sm:text-[30px] text-[var(--ink)]">
+      {/* Official Registration Dossier */}
+      <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg overflow-hidden">
+        <div className="h-1 bg-[var(--accent)]" aria-hidden="true" />
+        <div className="p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--ink-secondary)] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <span className={`status-dot ${statusDot}`} aria-hidden="true" />
+                  <span>{neis.regStatus ?? '등록명 미일치'}</span>
+                </span>
+                <span className="text-[var(--ink-muted)]">
+                  측정 주 {question.weekStart} · 출처: GenRank.com
+                </span>
+              </div>
+              <h1 className="display-heading text-[26px] sm:text-[34px] text-[var(--ink)]">
                 {academy.name}
               </h1>
               {neis.officialName && (
-                <p className="text-[14px] text-[var(--muted)] mt-1">
-                  나이스 공식 등록명: <strong className="text-[var(--ink)]">{neis.officialName}</strong>
+                <p className="text-[14px] text-[var(--ink-secondary)]">
+                  나이스 공식 등록명: <strong className="text-[var(--ink)] font-semibold">{neis.officialName}</strong>
                   {neis.asnum ? ` (등록번호 ${neis.asnum})` : ''}
                 </p>
               )}
               {neis.status === 'unmatched' && (
-                <p className="text-[14px] text-[var(--warn)] mt-1">
+                <p className="text-[14px] text-[var(--warn)]">
                   교육청 등록명 미일치 (상호 상이·프랜차이즈 본사명·폐원 가능성)
                 </p>
               )}
             </div>
+
             <a
               href={academy.genrankEntityUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="touch-target px-3.5 border-2 border-[var(--chalk)] text-[var(--chalk)] font-semibold text-[14px] inline-flex items-center gap-1.5"
+              className="touch-target px-3.5 rounded-md border border-[var(--hairline-strong)] text-[var(--accent)] font-semibold text-[14px] inline-flex items-center gap-1.5 hover:border-[var(--accent)] transition-colors"
             >
               <span>GenRank 브랜드 페이지</span>
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>
 
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-3 border-t border-[var(--rule)] text-[15px] tabular-nums">
-            <div className="flex justify-between gap-2">
-              <dt className="text-[var(--muted)]">등록 상태</dt>
-              <dd className="font-bold">{neis.regStatus ?? '미일치'}</dd>
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4 py-4 border-y border-[var(--hairline)] tabular-nums">
+            <div className="space-y-0.5">
+              <dt className="text-[12px] text-[var(--ink-muted)]">등록 상태</dt>
+              <dd className="text-[15px] font-semibold text-[var(--ink)]">
+                {neis.regStatus ?? '미일치'}
+              </dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-[var(--muted)]">설립일 / 업력</dt>
-              <dd>
+            <div className="space-y-0.5">
+              <dt className="text-[12px] text-[var(--ink-muted)]">설립일 / 업력</dt>
+              <dd className="text-[15px] text-[var(--ink)]">
                 {neis.estblYmd && /^\d{8}$/.test(neis.estblYmd)
                   ? `${neis.estblYmd.slice(0, 4)}.${neis.estblYmd.slice(4, 6)}.${neis.estblYmd.slice(6, 8)} (${neis.yearsOpen ?? 0}년차)`
                   : '미기재'}
               </dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-[var(--muted)]">일시수용정원</dt>
-              <dd>
+            <div className="space-y-0.5">
+              <dt className="text-[12px] text-[var(--ink-muted)]">일시수용정원</dt>
+              <dd className="text-[15px] text-[var(--ink)]">
                 {neis.dailyCapacity ? `${neis.dailyCapacity}명 (${neis.scaleLabel})` : '미기재'}
               </dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-[var(--muted)]">교습과정</dt>
-              <dd>{neis.courseList || neis.realmName || '미기재'}</dd>
+            <div className="space-y-0.5">
+              <dt className="text-[12px] text-[var(--ink-muted)]">교습과정</dt>
+              <dd className="text-[14px] text-[var(--ink)]">
+                {neis.courseList || neis.realmName || '미기재'}
+              </dd>
             </div>
-            <div className="flex justify-between gap-2 sm:col-span-2">
-              <dt className="text-[var(--muted)] shrink-0">도로명 주소</dt>
-              <dd className="text-right">
+            <div className="space-y-0.5 col-span-2 sm:col-span-4 pt-2 border-t border-[var(--hairline)]">
+              <dt className="text-[12px] text-[var(--ink-muted)]">도로명 주소</dt>
+              <dd className="text-[14px] text-[var(--ink)]">
                 {neis.roadAddress ? `${neis.roadAddress} ${neis.detailAddress ?? ''}`.trim() : '미기재'}
               </dd>
             </div>
           </dl>
 
-          <div className="no-print flex flex-wrap gap-2 pt-2">
+          <div className="no-print flex flex-wrap gap-2">
             {cleanTel && (
               <a
                 href={`tel:${cleanTel}`}
-                className="touch-target px-4 bg-[var(--chalk)] text-[#f6f3ec] font-bold text-[15px] inline-flex items-center gap-2"
+                className="touch-target px-4 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#faf9f6] font-semibold text-[14px] inline-flex items-center gap-2 transition-colors"
               >
-                <Phone className="w-4 h-4" />
+                <Phone className="w-4 h-4" aria-hidden="true" />
                 <span>전화 ({cleanTel})</span>
               </a>
             )}
@@ -155,9 +171,9 @@ export default async function AcademyDetailPage({
               href={mapUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="touch-target px-4 border-2 border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] font-semibold text-[15px] inline-flex items-center gap-2"
+              className="touch-target px-4 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] font-semibold text-[14px] inline-flex items-center gap-2 hover:border-[var(--ink)] transition-colors"
             >
-              <MapPin className="w-4 h-4" />
+              <MapPin className="w-4 h-4" aria-hidden="true" />
               <span>지도 길찾기</span>
             </a>
           </div>
@@ -165,10 +181,10 @@ export default async function AcademyDetailPage({
       </section>
 
       {/* Tuition disclosure courses */}
-      <section className="border border-[var(--rule)] bg-[var(--surface)] p-5 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule)] pb-2">
-          <h2 className="font-serif-ledger font-bold text-[19px]">교육청 공시 교습비 내역</h2>
-          <span className="text-[12px] text-[var(--muted)]">
+      <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--hairline)]">
+          <h2 className="font-bold text-[19px] tracking-[-0.02em]">교육청 공시 교습비 내역</h2>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
             {neis.loadDtm ? `적재일 ${neis.loadDtm}` : '교육부 나이스'}
           </span>
         </div>
@@ -176,18 +192,18 @@ export default async function AcademyDetailPage({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-[14px] tabular-nums">
               <thead>
-                <tr className="border-b border-[var(--ink)] bg-[var(--paper)]">
-                  <th className="py-2 px-3">과정명</th>
-                  <th className="py-2 px-3">구분</th>
-                  <th className="py-2 px-3 text-right">공시 금액</th>
+                <tr className="border-b border-[var(--hairline)] text-[var(--ink-muted)]">
+                  <th className="py-2.5 px-3 font-medium">과정명</th>
+                  <th className="py-2.5 px-3 font-medium">구분</th>
+                  <th className="py-2.5 px-3 font-medium text-right">공시 금액</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--rule)]">
+              <tbody className="divide-y divide-[var(--hairline)]">
                 {neis.tuition.courses.map((c, idx) => (
                   <tr key={idx}>
-                    <td className="py-2 px-3 font-medium">{c.courseName}</td>
-                    <td className="py-2 px-3 text-[var(--muted)]">{c.level}</td>
-                    <td className="py-2 px-3 text-right font-bold">
+                    <td className="py-2.5 px-3 font-medium text-[var(--ink)]">{c.courseName}</td>
+                    <td className="py-2.5 px-3 text-[var(--ink-secondary)]">{c.level}</td>
+                    <td className="py-2.5 px-3 text-right font-semibold text-[var(--ink)]">
                       {c.amountKrw.toLocaleString('ko-KR')}원
                     </td>
                   </tr>
@@ -196,11 +212,11 @@ export default async function AcademyDetailPage({
             </table>
           </div>
         ) : (
-          <p className="text-[15px] text-[var(--amber)] font-medium">
+          <p className="text-[15px] text-[var(--caution)] font-medium">
             공시 미기재 — 공개 자료에 교습비 금액이 없습니다. 무료나 0원이 아니므로 상담 시 교습비 게시표를
             확인해야 합니다.
             {question.benchmark.medianKrw !== null && (
-              <span className="block text-[13px] text-[var(--muted)] mt-1 font-normal">
+              <span className="block text-[13px] text-[var(--ink-muted)] mt-1 font-normal">
                 참고: {regionMeta?.shortName ?? ''} {subjectMeta?.label ?? ''} 공시 중앙값은{' '}
                 {formatKrwMan(question.benchmark.medianKrw)}입니다.
               </span>
@@ -209,25 +225,25 @@ export default async function AcademyDetailPage({
         )}
       </section>
 
-      {/* Multi-branch list if applicable */}
+      {/* Multi-branch list */}
       {neis.branches.length > 1 && (
-        <section className="border border-[var(--rule)] bg-[var(--surface)] p-5 space-y-3">
-          <h2 className="font-serif-ledger font-bold text-[19px]">
+        <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg p-5 sm:p-6 space-y-3">
+          <h2 className="font-bold text-[19px] tracking-[-0.02em]">
             같은 이름으로 등록된 분관 ({neis.branchCount}곳{neis.branchCountTruncated ? ' 이상' : ''} 중 상위 {neis.branches.length}곳)
           </h2>
-          <div className="divide-y divide-[var(--rule)] text-[14px]">
+          <div className="divide-y divide-[var(--hairline)] text-[14px]">
             {neis.branches.map((b) => (
-              <div key={`${b.asnum}-${b.officialName}`} className="py-2.5 flex flex-wrap justify-between gap-2">
+              <div key={`${b.asnum}-${b.officialName}`} className="py-3 flex flex-wrap justify-between gap-2">
                 <div>
-                  <strong className="text-[var(--ink)]">{b.officialName}</strong>{' '}
-                  <span className="text-[12px] text-[var(--muted)]">({b.regStatus})</span>
-                  <p className="text-[13px] text-[var(--muted)]">
+                  <strong className="text-[var(--ink)] font-semibold">{b.officialName}</strong>{' '}
+                  <span className="text-[12px] text-[var(--ink-muted)]">({b.regStatus})</span>
+                  <p className="text-[13px] text-[var(--ink-secondary)]">
                     {b.roadAddress} {b.detailAddress}
                   </p>
                 </div>
                 <div className="text-right tabular-nums text-[13px]">
-                  <div>정원 {b.dailyCapacity ?? '미기재'}명</div>
-                  <div className="font-semibold">
+                  <div className="text-[var(--ink-muted)]">정원 {b.dailyCapacity ?? '미기재'}명</div>
+                  <div className="font-semibold text-[var(--ink)]">
                     {b.tuitionMinKrw ? formatKrwMan(b.tuitionMinKrw) : '교습비 미기재'}
                   </div>
                 </div>
@@ -238,14 +254,14 @@ export default async function AcademyDetailPage({
       )}
 
       {/* 4-week AI model breakdown */}
-      <section className="border border-[var(--rule)] bg-[var(--surface)] p-5 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule)] pb-2">
-          <h2 className="font-serif-ledger font-bold text-[19px]">AI 6곳 최근 4주 언급 현황</h2>
+      <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--hairline)]">
+          <h2 className="font-bold text-[19px] tracking-[-0.02em]">AI {snap.models.length}곳 최근 4주 언급 현황</h2>
           <a
             href={question.links.questionUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[13px] text-[var(--chalk)] underline underline-offset-2"
+            className="text-[13px] text-[var(--accent)] font-medium underline underline-offset-4"
           >
             질문 원문 ↗
           </a>
@@ -253,37 +269,56 @@ export default async function AcademyDetailPage({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[14px] tabular-nums">
             <thead>
-              <tr className="border-b border-[var(--ink)] bg-[var(--paper)]">
-                <th className="py-2 px-3">AI 서비스</th>
-                <th className="py-2 px-3 text-right">측정 횟수</th>
-                <th className="py-2 px-3 text-right">언급 횟수</th>
-                <th className="py-2 px-3 text-right">평균 순위</th>
+              <tr className="border-b border-[var(--hairline)] text-[var(--ink-muted)]">
+                <th className="py-2.5 px-3 font-medium">AI 서비스</th>
+                <th className="py-2.5 px-3 font-medium text-right">측정 횟수</th>
+                <th className="py-2.5 px-3 font-medium text-right">언급 횟수</th>
+                <th className="py-2.5 px-3 font-medium text-right">평균 순위</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--rule)]">
-              {(academy.modelCells4w ?? []).map((cell) => (
-                <tr key={cell.modelId}>
-                  <td className="py-2 px-3 font-medium">{modelMap.get(cell.modelId) ?? cell.modelId}</td>
-                  <td className="py-2 px-3 text-right">{cell.trials}회</td>
-                  <td className="py-2 px-3 text-right font-bold">{cell.mentions}회</td>
-                  <td className="py-2 px-3 text-right">
-                    {cell.meanRank !== null ? `${cell.meanRank.toFixed(1)}위` : '-'}
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-[var(--hairline)]">
+              {(academy.modelCells4w ?? []).map((cell) => {
+                const ratio = cell.trials > 0 ? Math.round((cell.mentions / cell.trials) * 100) : 0;
+                return (
+                  <tr key={cell.modelId}>
+                    <td className="py-2.5 px-3 font-medium text-[var(--ink)]">
+                      {modelMap.get(cell.modelId) ?? cell.modelId}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-[var(--ink-secondary)]">
+                      {cell.trials}회
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <span className="w-12 h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden inline-block">
+                          <span
+                            className="block h-full bg-[var(--accent)] rounded-full"
+                            style={{ width: `${ratio}%` }}
+                          />
+                        </span>
+                        <span className="font-semibold text-[var(--ink)] w-9 text-right">
+                          {cell.mentions}회
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-[var(--ink-secondary)]">
+                      {cell.meanRank !== null ? `${cell.meanRank.toFixed(1)}위` : '-'}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
 
         {academy.responseExcerpts.length > 0 && (
-          <div className="pt-3 space-y-2 border-t border-[var(--rule)]">
-            <p className="text-[13px] font-semibold text-[var(--muted)]">이번 주 AI 답변 발췌</p>
+          <div className="pt-4 space-y-3 border-t border-[var(--hairline)]">
+            <p className="text-[13px] font-semibold text-[var(--ink-muted)]">이번 주 AI 답변 발췌</p>
             {academy.responseExcerpts.map((ex) => (
               <blockquote
                 key={ex.modelId}
-                className="border-l-2 border-[var(--chalk)] bg-[var(--paper)] px-3 py-2 text-[14px] text-[var(--ink)]"
+                className="border-l-2 border-[var(--accent)] bg-[var(--surface-subtle)]/60 rounded-r-md px-4 py-3 text-[14px] text-[var(--ink-secondary)] leading-relaxed"
               >
-                <span className="font-bold text-[12px] text-[var(--chalk)] block mb-0.5">
+                <span className="font-semibold text-[12px] text-[var(--accent)] block mb-1 tabular-nums">
                   {ex.modelName} · 인용 {ex.citationCount}건 · 수강료 언급{' '}
                   {ex.hasPriceMention ? '있음' : '없음'}
                 </span>
@@ -295,21 +330,24 @@ export default async function AcademyDetailPage({
       </section>
 
       {/* Printable custom checklist */}
-      <section className="print-only-checklist border-2 border-[var(--ink)] bg-[var(--surface)] p-5 space-y-3">
-        <h2 className="font-serif-ledger font-bold text-[19px]">
-          {academy.name} 상담 전 확인 질문지
-        </h2>
-        <ol className="space-y-2 text-[14px]">
+      <section className="print-only-checklist bg-[var(--surface)] border border-[var(--hairline-strong)] rounded-lg p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--hairline)]">
+          <h2 className="font-bold text-[19px] tracking-[-0.02em]">
+            {academy.name} 상담 전 확인 질문지
+          </h2>
+          <PrintChecklistButton />
+        </div>
+        <ol className="space-y-2.5 text-[14px] text-[var(--ink)]">
           {checklist.perAcademy[0]?.items.map((item, i) => (
-            <li key={i} className="flex items-start gap-2">
-              <span className="shrink-0 px-1.5 py-0.5 text-[11px] font-bold border border-[var(--chalk)] text-[var(--chalk)]">
+            <li key={i} className="flex items-start gap-2.5">
+              <span className="shrink-0 text-[12px] font-semibold text-[var(--accent)] mt-0.5">
                 {item.tag}
               </span>
               <span>{item.question}</span>
             </li>
           ))}
         </ol>
-        <div className="pt-3 border-t border-[var(--rule)] text-[13px] text-[var(--muted)] space-y-1">
+        <div className="pt-3 border-t border-[var(--hairline)] text-[13px] text-[var(--ink-secondary)] space-y-1">
           <p className="font-semibold text-[var(--ink)]">교습비 반환 기준 (1개월 이내 교습)</p>
           {STATUTORY_REFUND_RULES.map((r) => (
             <p key={r.period}>

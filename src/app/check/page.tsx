@@ -26,26 +26,29 @@ export default async function CheckPage({
     '강남 수학학원 추천입니다.\n1. **준토에듀수학학원** - 대치동\n2. **잠룡승천수학학원** - 대치동\n3. **클라디학원 대치본관** - 대치동';
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
-      <div className="space-y-2 border-b-2 border-[var(--ink)] pb-4">
-        <p className="text-[13px] text-[var(--muted)] tabular-nums">
-          실시간 나이스(NEIS) 조회 · GenRank 측정 주 {snap.weekStart} · 출처: GenRank.com
-        </p>
-        <h1 className="font-serif-ledger font-bold text-[28px] sm:text-[34px] text-[var(--ink)]">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <div className="pb-6 border-b border-[var(--hairline)]">
+        <div className="space-y-2 max-w-3xl">
+        <h1 className="display-heading text-[28px] sm:text-[36px] text-[var(--ink)]">
           내가 받은 AI 추천 복붙 검증
         </h1>
-        <p className="text-[15px] text-[var(--muted)]">
-          개인 대화에서 받은 추천 결과는 주간 공개 측정 결과와 다를 수 있습니다. 받은 답변을 그대로 붙여 넣으면
-          학원명을 뽑아 교육청 등록증과 공시 교습비, 이번 주 GenRank 등장 여부를 한 번에 확인합니다.{' '}
-          <a
-            href="https://www.genrank.com/ko-kr/q/services-education-math--seoul-gangnam"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[var(--chalk)] underline underline-offset-4"
-          >
-            강남 수학학원 GenRank 원문 ↗
-          </a>
+        <p className="text-[15px] text-[var(--ink-secondary)] leading-relaxed">
+          개인 대화에서 받은 추천 결과는 주간 공개 측정 결과와 다를 수 있습니다. 받은 답변을 붙여 넣으면
+          학원명을 추출해 교육청 등록 상태와 공시 교습비, 이번 주 GenRank 등장 여부를 실시간으로 확인합니다.{' '}
+          <span className="tabular-nums text-[var(--ink-muted)]">
+            (측정 주 {snap.weekStart} · 출처: GenRank.com ·{' '}
+            <a
+              href="https://www.genrank.com/ko-kr/q/services-education-math--seoul-gangnam"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[var(--accent)] underline underline-offset-4"
+            >
+              강남 수학학원 원문 ↗
+            </a>
+            )
+          </span>
         </p>
+        </div>
       </div>
 
       <PasteCheckClient

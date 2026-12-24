@@ -36,43 +36,43 @@
 - [x] Note: `save_skill` rejected reserved nested filename `subskills/character/SKILL.md`; workspace discovery under `.agents/skills/design-taste-frontend/` remains active and all scripts work directly.
 - [x] Update `.gitignore` (`.taste-skill/`) and `.gcloudignore` (`/.agents/`, `/.taste-skill/`).
 - [x] Run `style.mjs` for `site` (`instrument`) and `dashboard` (`switchboard`), and read `subskills/index`, `subskills/workspace`, `subskills/operations`.
-- [ ] Commit skill installation, ignore updates, and plan document.
+- [x] Commit skill installation, ignore updates, and plan document.
 
 ### Task 2: Design Tokens, Typography, & Application Shell
 **Files:** `src/app/globals.css`, `src/app/layout.tsx`, `src/components/SiteNav.tsx`, `src/components/SiteHeader.tsx`, `src/components/SiteFooter.tsx`, `src/components/StateNotice.tsx`, `src/app/icon.svg`
-- [ ] Replace old tokens, remove `.ledger-grid`, `.stamp-badge`, `.font-serif-ledger`, `.chalk-surface`, add `.display-heading`, `.status-dot`, and `prefers-reduced-motion`.
-- [ ] Load `Pretendard Variable` dynamic subset in `layout.tsx`, set `themeColor: '#faf9f6'`.
-- [ ] Build `SiteNav.tsx` (active underline, accessible mobile dropdown menu) and simplify `SiteHeader.tsx` (architectural dot + typographic wordmark).
-- [ ] Restyle `SiteFooter.tsx`, `StateNotice.tsx`, and `icon.svg`.
+- [x] Replace old tokens, remove `.ledger-grid`, `.stamp-badge`, `.font-serif-ledger`, `.chalk-surface`, add `.display-heading`, `.status-dot`, and `prefers-reduced-motion`.
+- [x] Load `Pretendard Variable` dynamic subset in `layout.tsx`, set `themeColor: '#faf9f6'`.
+- [x] Build `SiteNav.tsx` (active underline, accessible mobile dropdown menu) and simplify `SiteHeader.tsx` (architectural dot + typographic wordmark).
+- [x] Restyle `SiteFooter.tsx`, `StateNotice.tsx`, and `icon.svg`.
 
 ### Task 3: Landing Page Redesign with Live District Preview
 **Files:** `src/components/HomeFinderForm.tsx`, `src/components/HomeLivePreview.tsx`, `src/app/page.tsx`
-- [ ] Redesign `HomeFinderForm.tsx` as clean hairline search bar with solid accent button `대조표 열기`.
-- [ ] Create `HomeLivePreview.tsx` with 4 real snapshot districts, `aria-pressed` segmented switchers, proportional citation bar, and top 3 verified academies.
-- [ ] Redesign `src/app/page.tsx` across 5 calm editorial bands (3-second opening, 4-column typographic proof strip without `01.–04.` numbers, interactive live preview, hairline regional index, asymmetric 2-track tool band).
+- [x] Redesign `HomeFinderForm.tsx` as clean hairline search bar with solid accent button `대조표 열기`.
+- [x] Create `HomeLivePreview.tsx` with 4 real snapshot districts, `aria-pressed` segmented switchers, proportional citation bar, and top 3 verified academies.
+- [x] Redesign `src/app/page.tsx` across 5 calm editorial bands (3-second opening, 4-column typographic proof strip without `01.–04.` numbers, interactive live preview, hairline regional index, asymmetric 2-track tool band).
 
 ### Task 4: Verification Workbench (`/q/[slug]`) & Pure Reconciliation Helper
 **Files:** `src/lib/filter-summary.ts`, `tests/filter-summary.test.ts`, `src/app/q/[slug]/page.tsx`, `src/components/TuitionBenchmarkBar.tsx`, `src/components/CitationBar.tsx`, `src/components/AcademyLedgerCard.tsx`, `src/components/ChecklistDrawer.tsx`, `src/components/QuestionFilterClient.tsx`
-- [ ] TDD: write failing `tests/filter-summary.test.ts`, implement `summarizeEvaluation` in `src/lib/filter-summary.ts`, verify pass.
-- [ ] Restyle `TuitionBenchmarkBar.tsx` with edge-safe clamped budget label and `CitationBar.tsx` with rounded segmented bar.
-- [ ] Restyle `AcademyLedgerCard.tsx` with left status stripe, status dot, 4-column grouped spec grid, and honest disclosures.
-- [ ] Add `ChecklistInspector` (sticky desktop sidebar) and upgrade `ChecklistDrawer` (Escape close + focus return) in `ChecklistDrawer.tsx`.
-- [ ] Re-architect `QuestionFilterClient.tsx` with compact filter bar, live reconciliation bar with dismissible filter chips, and 2-column desktop workbench layout.
-- [ ] Restyle `src/app/q/[slug]/page.tsx` with underline sibling subject tabs and clean CTA strip.
+- [x] TDD: write failing `tests/filter-summary.test.ts`, implement `summarizeEvaluation` in `src/lib/filter-summary.ts`, verify pass.
+- [x] Restyle `TuitionBenchmarkBar.tsx` with edge-safe clamped budget label and `CitationBar.tsx` with rounded segmented bar.
+- [x] Restyle `AcademyLedgerCard.tsx` with left status stripe, status dot, 4-column grouped spec grid, and honest disclosures.
+- [x] Add `ChecklistInspector` (sticky desktop sidebar) and upgrade `ChecklistDrawer` (Escape close + focus return) in `ChecklistDrawer.tsx`.
+- [x] Re-architect `QuestionFilterClient.tsx` with compact filter bar, live reconciliation bar with dismissible filter chips, and 2-column desktop workbench layout.
+- [x] Restyle `src/app/q/[slug]/page.tsx` with underline sibling subject tabs and clean CTA strip.
 
 ### Task 5: Paste Checker, Report, Region, Category, & Academy Detail Pages
 **Files:** `src/lib/report-table.ts`, `tests/report-table.test.ts`, `src/components/ReportTableClient.tsx`, `src/app/report/page.tsx`, `src/app/check/page.tsx`, `src/components/PasteCheckClient.tsx`, `src/app/r/[region]/page.tsx`, `src/app/c/[leaf]/page.tsx`, `src/components/PrintChecklistButton.tsx`, `src/app/a/[slug]/page.tsx`
-- [ ] TDD: write failing `tests/report-table.test.ts`, implement `filterAndSortRegions` in `src/lib/report-table.ts`, verify pass.
-- [ ] Build `ReportTableClient.tsx` (search + sort + reconciled count + match rate bar) and update `src/app/report/page.tsx`.
-- [ ] Redesign `src/app/check/page.tsx` and `src/components/PasteCheckClient.tsx` as 2-column desktop workbench.
-- [ ] Redesign `src/app/r/[region]/page.tsx`, `src/app/c/[leaf]/page.tsx`, `src/components/PrintChecklistButton.tsx`, and `src/app/a/[slug]/page.tsx`.
+- [x] TDD: write failing `tests/report-table.test.ts`, implement `filterAndSortRegions` in `src/lib/report-table.ts`, verify pass.
+- [x] Build `ReportTableClient.tsx` (search + sort + reconciled count + match rate bar) and update `src/app/report/page.tsx`.
+- [x] Redesign `src/app/check/page.tsx` and `src/components/PasteCheckClient.tsx` as 2-column desktop workbench.
+- [x] Redesign `src/app/r/[region]/page.tsx`, `src/app/c/[leaf]/page.tsx`, `src/components/PrintChecklistButton.tsx`, and `src/app/a/[slug]/page.tsx`.
 
 ### Task 6: Satori OG Images
 **Files:** `src/app/opengraph-image.tsx`, `src/app/q/[slug]/opengraph-image.tsx`
-- [ ] Update both OG images to `#FAF9F6` canvas, thin top `#144535` accent stripe, `#141715` ink, hairline metric cards, explicit `display: 'flex'` on all multi-child nodes.
+- [x] Update both OG images to `#FAF9F6` canvas, thin top `#144535` accent stripe, `#141715` ink, hairline metric cards, explicit `display: 'flex'` on all multi-child nodes.
 
 ### Task 7: Full Verification, Taste Skill 2.6 `look.mjs` Browser Audit & Final Commit
-- [ ] Run `npm test`, `npx tsc --noEmit`, `npm run build`, and `npm run verify`.
-- [ ] Run `look.mjs` against standalone server on port `8091` for `/`, `/q/services-education-math--seoul-gangnam`, `/check`, and `/report`.
-- [ ] Inspect desktop + mobile screenshots via `view_file`, fix any visual defects, and re-verify.
-- [ ] Remove `.taste-skill/` and `/tmp/taste-skill-dl`, check `git status` and commit changes cleanly.
+- [x] Run `npm test`, `npx tsc --noEmit`, `npm run build`, and `npm run verify`.
+- [x] Run `look.mjs` against standalone server on port `8091` for `/`, `/q/services-education-math--seoul-gangnam`, `/check`, and `/report`.
+- [x] Inspect desktop + mobile screenshots via `view_file`, fix any visual defects, and re-verify.
+- [x] Remove `.taste-skill/` and `/tmp/taste-skill-dl`, check `git status` and commit changes cleanly.

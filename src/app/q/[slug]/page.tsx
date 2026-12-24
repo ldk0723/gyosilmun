@@ -51,33 +51,33 @@ export default async function QuestionPage({
   const initialBudgetKrw = Number.isFinite(rawBudget) && rawBudget > 0 ? rawBudget : null;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       {/* Breadcrumb & headline */}
-      <div className="space-y-2">
-        <nav aria-label="경로" className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted)]">
-          <Link href="/" className="hover:underline">
+      <div className="space-y-3">
+        <nav aria-label="경로" className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-muted)]">
+          <Link href="/" className="hover:text-[var(--ink)] hover:underline underline-offset-4">
             홈
           </Link>
           <span>/</span>
-          <Link href={`/r/${question.regionSlug}`} className="hover:underline">
+          <Link href={`/r/${question.regionSlug}`} className="hover:text-[var(--ink)] hover:underline underline-offset-4">
             {regionMeta?.nameKo ?? question.regionSlug}
           </Link>
           <span>/</span>
-          <Link href={`/c/${question.leafKey}`} className="hover:underline">
+          <Link href={`/c/${question.leafKey}`} className="hover:text-[var(--ink)] hover:underline underline-offset-4">
             {subjectMeta?.label ?? question.leafKey}
           </Link>
         </nav>
 
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="font-serif-ledger font-bold text-[25px] sm:text-[32px] leading-tight text-[var(--ink)]">
+          <h1 className="display-heading text-[28px] sm:text-[36px] text-[var(--ink)]">
             {regionMeta?.nameKo ?? question.regionSlug} {subjectMeta?.label ?? question.leafKey}
           </h1>
-          <div className="flex flex-wrap gap-3 text-[13px]">
+          <div className="flex flex-wrap gap-4 text-[13px]">
             <a
               href={question.links.questionUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--chalk)] font-semibold underline underline-offset-4 inline-flex items-center gap-1"
+              className="text-[var(--accent)] font-medium underline underline-offset-4 inline-flex items-center gap-1 hover:text-[var(--ink)]"
             >
               <span>GenRank 질문 원문</span>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -86,20 +86,24 @@ export default async function QuestionPage({
               href={question.links.categoryRegionUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--chalk)] font-medium underline underline-offset-4 inline-flex items-center gap-1"
+              className="text-[var(--accent)] font-medium underline underline-offset-4 hover:text-[var(--ink)]"
             >
-              <span>지역 순위 ↗</span>
+              지역 순위 ↗
             </a>
           </div>
         </div>
 
-        <p className="text-[15px] text-[var(--muted)]">
+        <p className="text-[14px] text-[var(--ink-secondary)]">
           측정 질문: &ldquo;{question.text}&rdquo; · 측정 주 {question.weekStart} · 방법론 v{question.methodologyVersion}
         </p>
 
-        {/* Sibling subject tabs in same region */}
+        {/* Underline sibling subject tabs */}
         {regionDetail && regionDetail.questions.length > 1 && (
-          <div className="no-print flex flex-wrap gap-1.5 pt-1">
+          <div
+            className="no-print flex items-center gap-1 overflow-x-auto border-b border-[var(--hairline)] pt-1"
+            role="navigation"
+            aria-label="같은 학군 다른 과목"
+          >
             {regionDetail.questions.map((sibling) => {
               const sLabel = getSubjectMeta(sibling.leafKey)?.shortLabel ?? sibling.leafKey;
               const active = sibling.slug === question.slug;
@@ -107,10 +111,11 @@ export default async function QuestionPage({
                 <Link
                   key={sibling.slug}
                   href={`/q/${sibling.slug}`}
-                  className={`touch-target px-3 text-[14px] font-medium inline-flex items-center border ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`touch-target px-3.5 text-[14px] whitespace-nowrap inline-flex items-center border-b-2 transition-colors ${
                     active
-                      ? 'border-[var(--chalk)] bg-[var(--chalk)] text-[#f6f3ec]'
-                      : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]'
+                      ? 'border-[var(--accent)] text-[var(--ink)] font-semibold'
+                      : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-medium'
                   }`}
                 >
                   {sLabel}
@@ -138,16 +143,16 @@ export default async function QuestionPage({
         forcedState={sp.state}
       />
 
-      {/* Link to live paste check */}
-      <section className="no-print border border-[var(--rule)] bg-[var(--paper)] p-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[14px] text-[var(--ink)]">
+      {/* Quiet CTA strip linking to live paste check */}
+      <section className="no-print border-t border-[var(--hairline)] pt-6 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-[15px] text-[var(--ink-secondary)]">
           직접 받은 ChatGPT·네이버 AI 추천 목록에 다른 학원이 있나요? 붙여 넣어 실시간으로 대조해 보세요.
         </p>
         <Link
           href={`/check?region=${question.regionSlug}`}
-          className="touch-target px-4 py-2 border-2 border-[var(--ink)] bg-[var(--surface)] font-semibold text-[14px] hover:bg-[var(--chalk-soft)] inline-flex items-center"
+          className="touch-target px-4 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] font-semibold text-[14px] hover:border-[var(--ink)] inline-flex items-center transition-colors"
         >
-          내 답변 복붙 검증 →
+          내 답변 복붙 검증
         </Link>
       </section>
     </div>

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { ArrowRight } from 'lucide-react';
 import { getRegionDetail, getSnapshot } from '@/lib/snapshot-store';
 import { getSubjectMeta } from '@/lib/regions-map';
 import { formatKrwMan } from '@/lib/accessibility';
@@ -33,19 +32,43 @@ export default async function RegionPage({
   const snap = getSnapshot();
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
-      <div className="space-y-2 border-b-2 border-[var(--ink)] pb-4">
-        <p className="text-[13px] text-[var(--muted)] tabular-nums">
-          {detail.region.officeName} · 측정 주 {snap.weekStart} · 출처: GenRank.com
-        </p>
-        <h1 className="font-serif-ledger font-bold text-[28px] sm:text-[34px] text-[var(--ink)]">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <div className="space-y-2 pb-6 border-b border-[var(--hairline)]">
+        <h1 className="display-heading text-[28px] sm:text-[36px] text-[var(--ink)]">
           {detail.region.nameKo} AI 추천 학원 검증표
         </h1>
-        <p className="text-[15px] text-[var(--muted)] tabular-nums">
-          측정 과목 {detail.questions.length}개 · 분석 학원 {detail.region.academyCount}곳 · 교육청 등록 일치{' '}
-          {detail.region.neisMatchedCount}곳 · 공시 교습비 공개 {detail.region.tuitionDisclosedCount}곳
+        <p className="text-[14px] text-[var(--ink-secondary)] tabular-nums">
+          {detail.region.officeName} · 측정 주 {snap.weekStart} · 출처: GenRank.com
         </p>
       </div>
+
+      {/* 4-cell summary strip */}
+      <dl className="grid grid-cols-2 lg:grid-cols-4 gap-6 pb-6 border-b border-[var(--hairline)] tabular-nums">
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">측정 과목</dt>
+          <dd className="text-[26px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+            {detail.questions.length}개
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">분석 학원</dt>
+          <dd className="text-[26px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+            {detail.region.academyCount}곳
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">등록 일치</dt>
+          <dd className="text-[26px] font-bold tracking-[-0.02em] text-[var(--accent)]">
+            {detail.region.neisMatchedCount}곳
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="text-[12px] text-[var(--ink-muted)]">공시 공개</dt>
+          <dd className="text-[26px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+            {detail.region.tuitionDisclosedCount}곳
+          </dd>
+        </div>
+      </dl>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {detail.questions.map((q) => {
@@ -54,45 +77,51 @@ export default async function RegionPage({
           return (
             <article
               key={q.slug}
-              className="border-2 border-[var(--ink)]/25 hover:border-[var(--chalk)] bg-[var(--surface)] p-5 space-y-3 transition-colors"
+              className="bg-[var(--surface)] border border-[var(--hairline)] hover:border-[var(--hairline-strong)] rounded-lg p-5 space-y-4 transition-colors"
             >
-              <Link href={`/q/${q.slug}`} className="flex items-center justify-between gap-2 group">
-                <h2 className="font-bold text-[19px] text-[var(--ink)] group-hover:underline underline-offset-4">
+              <Link href={`/q/${q.slug}`} className="block group">
+                <h2 className="font-bold text-[19px] text-[var(--ink)] tracking-[-0.02em] group-hover:text-[var(--accent)] group-hover:underline underline-offset-4">
                   {subject?.label ?? q.leafKey}
                 </h2>
-                <ArrowRight className="w-5 h-5 text-[var(--chalk)]" aria-hidden="true" />
               </Link>
-              <dl className="grid grid-cols-2 gap-2 text-[14px] tabular-nums border-t border-[var(--rule)] pt-2.5">
-                <div>
-                  <dt className="text-[12px] text-[var(--muted)]">등록 일치</dt>
-                  <dd className="font-bold">
+              <dl className="grid grid-cols-2 gap-3 text-[14px] tabular-nums border-y border-[var(--hairline)] py-3">
+                <div className="space-y-0.5">
+                  <dt className="text-[12px] text-[var(--ink-muted)]">등록 일치</dt>
+                  <dd className="font-semibold text-[var(--ink)]">
                     {matched} / {q.academies.length}곳
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-[12px] text-[var(--muted)]">공시 중앙값</dt>
-                  <dd className="font-bold">{formatKrwMan(q.benchmark.medianKrw)}</dd>
+                <div className="space-y-0.5">
+                  <dt className="text-[12px] text-[var(--ink-muted)]">공시 중앙값</dt>
+                  <dd className="font-semibold text-[var(--ink)]">
+                    {formatKrwMan(q.benchmark.medianKrw)}
+                  </dd>
                 </div>
-                <div>
-                  <dt className="text-[12px] text-[var(--muted)]">수강료 언급</dt>
-                  <dd className="font-bold text-[var(--warn)]">
+                <div className="space-y-0.5">
+                  <dt className="text-[12px] text-[var(--ink-muted)]">수강료 언급</dt>
+                  <dd className="font-semibold text-[var(--warn)]">
                     {q.priceMentionCount} / {q.validResponseCount}건
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-[12px] text-[var(--muted)]">블로그·지도 출처</dt>
-                  <dd className="font-bold">{Math.round(q.citations.blogDirectoryRate * 100)}%</dd>
+                <div className="space-y-0.5">
+                  <dt className="text-[12px] text-[var(--ink-muted)]">블로그·지도 출처</dt>
+                  <dd className="font-semibold text-[var(--ink)]">
+                    {Math.round(q.citations.blogDirectoryRate * 100)}%
+                  </dd>
                 </div>
               </dl>
-              <div className="pt-2 border-t border-[var(--rule)] flex items-center justify-between text-[13px]">
-                <Link href={`/q/${q.slug}`} className="font-semibold text-[var(--chalk)] underline underline-offset-2">
+              <div className="flex items-center justify-between text-[13px]">
+                <Link
+                  href={`/q/${q.slug}`}
+                  className="font-semibold text-[var(--accent)] underline underline-offset-4 hover:text-[var(--ink)]"
+                >
                   검증표 열기
                 </Link>
                 <a
                   href={q.links.categoryRegionUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[var(--muted)] hover:text-[var(--chalk)] underline underline-offset-2"
+                  className="text-[var(--ink-muted)] hover:text-[var(--accent)] underline underline-offset-4"
                 >
                   GenRank 지역 순위 ↗
                 </a>
@@ -102,17 +131,18 @@ export default async function RegionPage({
         })}
       </section>
 
-      <section className="border-t border-[var(--rule)] pt-5 space-y-3">
-        <h2 className="font-serif-ledger font-bold text-[18px]">다른 학군 둘러보기</h2>
+      <section className="border-t border-[var(--hairline)] pt-6 space-y-3">
+        <h2 className="font-bold text-[17px] text-[var(--ink)]">다른 학군 둘러보기</h2>
         <div className="flex flex-wrap gap-1.5">
           {snap.regions.map((r) => (
             <Link
               key={r.slug}
               href={`/r/${r.slug}`}
-              className={`touch-target px-3 text-[14px] inline-flex items-center border ${
+              aria-current={r.slug === region ? 'page' : undefined}
+              className={`touch-target px-3 rounded-md text-[13px] inline-flex items-center transition-colors ${
                 r.slug === region
-                  ? 'border-[var(--chalk)] bg-[var(--chalk)] text-[#f6f3ec]'
-                  : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]'
+                  ? 'bg-[var(--accent)] text-[#faf9f6] font-semibold'
+                  : 'border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:border-[var(--hairline-strong)]'
               }`}
             >
               {r.shortName}

@@ -23,7 +23,7 @@ export default async function Image({
     q && q.benchmark.medianKrw !== null
       ? `${q.benchmark.medianKrw.toLocaleString('en-US')} KRW`
       : 'N/A';
-  const badgeText = `${q?.weekStart ?? '2026-12-20'} · GENRANK x NEIS`;
+  const weekLabel = q?.weekStart ?? '2026-12-20';
   const slugLabel = slug.replace('services-education-', '').replace('--', ' / ').toUpperCase();
 
   return new ImageResponse(
@@ -34,125 +34,136 @@ export default async function Image({
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
-          backgroundColor: '#F6F3EC',
-          padding: 56,
-          border: '16px solid #164234',
+          backgroundColor: '#FAF9F6',
           fontFamily: 'sans-serif',
         }}
       >
+        <div style={{ display: 'flex', width: '100%', height: 10, backgroundColor: '#144535' }} />
+
         <div
           style={{
+            flex: 1,
             display: 'flex',
+            flexDirection: 'column',
             justifyContent: 'space-between',
-            alignItems: 'center',
-            width: '100%',
+            padding: '48px 60px 56px 60px',
           }}
         >
           <div
             style={{
               display: 'flex',
-              backgroundColor: '#164234',
-              color: '#F6F3EC',
-              padding: '10px 22px',
-              fontSize: 26,
-              fontWeight: 700,
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              width: '100%',
             }}
           >
-            {badgeText}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{ display: 'flex', width: 14, height: 14, backgroundColor: '#144535' }} />
+              <div style={{ display: 'flex', fontSize: 24, fontWeight: 700, color: '#141715' }}>
+                GYOSILMUN
+              </div>
+              <div style={{ display: 'flex', fontSize: 22, color: '#6C736E' }}>
+                {weekLabel}
+              </div>
+            </div>
+            <div style={{ display: 'flex', fontSize: 22, color: '#4D544F' }}>
+              Source: GenRank.com
+            </div>
           </div>
-          <div style={{ display: 'flex', fontSize: 22, color: '#57534A' }}>
-            Source: GenRank.com
-          </div>
-        </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', fontSize: 26, color: '#164234', fontWeight: 700 }}>
-            {slugLabel}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              fontSize: 58,
-              fontWeight: 700,
-              color: '#191917',
-              lineHeight: 1.15,
-            }}
-          >
-            Academy Verification Report
-          </div>
-          <div style={{ display: 'flex', fontSize: 28, color: '#57534A' }}>
-            NEIS Official Check · Tuition Benchmark · AI Citation Breakdown
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 22, width: '100%' }}>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: '#FFFFFF',
-              border: '3px solid #191917',
-              padding: 20,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div style={{ display: 'flex', fontSize: 20, color: '#57534A' }}>NEIS Matched</div>
-            <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, color: '#164234' }}>
-              {matchedText}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', fontSize: 24, color: '#144535', fontWeight: 700 }}>
+              {slugLabel}
             </div>
-          </div>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: '#FFFFFF',
-              border: '3px solid #191917',
-              padding: 20,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div style={{ display: 'flex', fontSize: 20, color: '#57534A' }}>AI Price Listed</div>
-            <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, color: '#A83222' }}>
-              {priceText}
-            </div>
-          </div>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: '#FFFFFF',
-              border: '3px solid #191917',
-              padding: 20,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div style={{ display: 'flex', fontSize: 20, color: '#57534A' }}>Blog/Map Cited</div>
-            <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, color: '#191917' }}>
-              {blogText}
-            </div>
-          </div>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: '#FFFFFF',
-              border: '3px solid #191917',
-              padding: 20,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div style={{ display: 'flex', fontSize: 20, color: '#57534A' }}>Median Tuition</div>
             <div
               style={{
                 display: 'flex',
-                fontSize: 34,
+                fontSize: 58,
                 fontWeight: 700,
-                color: '#191917',
-                marginTop: 8,
+                color: '#141715',
+                lineHeight: 1.12,
+                letterSpacing: -1.5,
               }}
             >
-              {medianMan}
+              Academy Verification Report
+            </div>
+            <div style={{ display: 'flex', fontSize: 26, color: '#4D544F' }}>
+              NEIS Official Check · Tuition Benchmark · AI Citation Breakdown
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 20, width: '100%' }}>
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E2DFD6',
+                borderRadius: 10,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <div style={{ display: 'flex', fontSize: 18, color: '#6C736E' }}>NEIS Matched</div>
+              <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, color: '#144535', marginTop: 8 }}>
+                {matchedText}
+              </div>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E2DFD6',
+                borderRadius: 10,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <div style={{ display: 'flex', fontSize: 18, color: '#6C736E' }}>AI Price Listed</div>
+              <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, color: '#B23322', marginTop: 8 }}>
+                {priceText}
+              </div>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E2DFD6',
+                borderRadius: 10,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <div style={{ display: 'flex', fontSize: 18, color: '#6C736E' }}>Blog/Map Cited</div>
+              <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, color: '#141715', marginTop: 8 }}>
+                {blogText}
+              </div>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E2DFD6',
+                borderRadius: 10,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <div style={{ display: 'flex', fontSize: 18, color: '#6C736E' }}>Median Tuition</div>
+              <div
+                style={{
+                  display: 'flex',
+                  fontSize: 32,
+                  fontWeight: 700,
+                  color: '#141715',
+                  marginTop: 14,
+                }}
+              >
+                {medianMan}
+              </div>
             </div>
           </div>
         </div>
