@@ -3,9 +3,30 @@ import { runPasteCheck } from './check-handler';
 
 export const dynamic = 'force-dynamic';
 
+const MAX_BODY_BYTES = 50 * 1024;
+
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
+    const contentLengthHeader = req.headers.get('content-length');
+    if (contentLengthHeader) {
+      const contentLength = Number.parseInt(contentLengthHeader, 10);
+      if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+        return NextResponse.json(
+          { error: '요청 크기가 허용 한도(50KB)를 초과했습니다.' },
+          { status: 413, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+    }
+
+    const rawBody = await req.text();
+    if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { error: '요청 크기가 허용 한도(50KB)를 초과했습니다.' },
+        { status: 413, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+
+    const body = JSON.parse(rawBody) as {
       officeCode?: string;
       admstZoneNm?: string | null;
       regionSlug?: string | null;

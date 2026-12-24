@@ -52,17 +52,16 @@ export default async function RegionPage({
           const subject = getSubjectMeta(q.leafKey);
           const matched = q.academies.filter((a) => a.neis.status !== 'unmatched').length;
           return (
-            <Link
+            <article
               key={q.slug}
-              href={`/q/${q.slug}`}
               className="border-2 border-[var(--ink)]/25 hover:border-[var(--chalk)] bg-[var(--surface)] p-5 space-y-3 transition-colors"
             >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-bold text-[19px] text-[var(--ink)]">
+              <Link href={`/q/${q.slug}`} className="flex items-center justify-between gap-2 group">
+                <h2 className="font-bold text-[19px] text-[var(--ink)] group-hover:underline underline-offset-4">
                   {subject?.label ?? q.leafKey}
                 </h2>
                 <ArrowRight className="w-5 h-5 text-[var(--chalk)]" aria-hidden="true" />
-              </div>
+              </Link>
               <dl className="grid grid-cols-2 gap-2 text-[14px] tabular-nums border-t border-[var(--rule)] pt-2.5">
                 <div>
                   <dt className="text-[12px] text-[var(--muted)]">등록 일치</dt>
@@ -85,7 +84,20 @@ export default async function RegionPage({
                   <dd className="font-bold">{Math.round(q.citations.blogDirectoryRate * 100)}%</dd>
                 </div>
               </dl>
-            </Link>
+              <div className="pt-2 border-t border-[var(--rule)] flex items-center justify-between text-[13px]">
+                <Link href={`/q/${q.slug}`} className="font-semibold text-[var(--chalk)] underline underline-offset-2">
+                  검증표 열기
+                </Link>
+                <a
+                  href={q.links.categoryRegionUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[var(--muted)] hover:text-[var(--chalk)] underline underline-offset-2"
+                >
+                  GenRank 지역 순위 ↗
+                </a>
+              </div>
+            </article>
           );
         })}
       </section>

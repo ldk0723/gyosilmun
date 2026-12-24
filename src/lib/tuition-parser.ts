@@ -1,11 +1,12 @@
 import type { RegionBenchmark, SchoolLevel, TuitionCourse, TuitionSummary } from './types.ts';
 
 const MAX_VALID_MONTHLY_KRW = 20_000_000;
+const NON_TUITION_RE = /(할인|감면|환불|공제|보증금|입학금|교재비|재료비|모의고사|특강비|응시료)/;
 
 function detectSchoolLevel(courseName: string): SchoolLevel {
-  if (/초등|초\d|유아|어린이|키즈/.test(courseName)) return '초등';
-  if (/중등|중학|중\d/.test(courseName)) return '중등';
-  if (/고등|고\d|수능|입시|재수/.test(courseName)) return '고등';
+  if (/초등|(?:^|[^\p{L}])초\d|유아|어린이|키즈/u.test(courseName)) return '초등';
+  if (/중등|중학|(?:^|[^\p{L}])중\d/u.test(courseName)) return '중등';
+  if (/고등|(?:^|[^\p{L}])고\d|수능|입시|재수/u.test(courseName)) return '고등';
   if (/성인|직장|토익|오픽|자격|실버/.test(courseName)) return '성인';
   return '일반';
 }
@@ -16,17 +17,22 @@ export function parseTuitionCourses(raw: string | null | undefined): TuitionCour
   if (!trimmed) return [];
 
   const courses: TuitionCourse[] = [];
-  for (const chunk of trimmed.split(',')) {
+  // Split on commas that are NOT thousands separators (e.g. 180,000)
+  for (const chunk of trimmed.split(/,(?!\d{3}(?:\D|$))/)) {
     const part = chunk.trim();
     if (!part) continue;
     const colonIdx = part.lastIndexOf(':');
     if (colonIdx <= 0) continue;
 
     const courseName = part.slice(0, colonIdx).trim();
-    const rawAmount = part.slice(colonIdx + 1).replace(/[^\d.-]/g, '').trim();
-    if (!courseName || !rawAmount || !/^\d+$/.test(rawAmount)) continue;
+    if (!courseName || NON_TUITION_RE.test(courseName)) continue;
 
-    const amountKrw = Number.parseInt(rawAmount, 10);
+    const rhs = part.slice(colonIdx + 1).trim();
+    // Strict integer amount check (optional thousands commas and trailing '원')
+    const match = rhs.match(/^(\d{1,3}(?:,\d{3})+|\d+)\s*(?:원)?$/);
+    if (!match) continue;
+
+    const amountKrw = Number.parseInt(match[1].replace(/,/g, ''), 10);
     if (!Number.isFinite(amountKrw) || amountKrw <= 0 || amountKrw > MAX_VALID_MONTHLY_KRW) {
       continue;
     }

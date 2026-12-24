@@ -11,7 +11,7 @@ import type {
 
 let cachedSnapshot: SnapshotData | null = null;
 let cachedMtimeMs = 0;
-let lastRefreshCheckMs = 0;
+let nextRefreshAllowedMs = 0;
 
 function getSnapshotFilePath(): string {
   return path.resolve(process.cwd(), 'data', 'snapshot.json');
@@ -142,24 +142,25 @@ export async function checkNewWeekIfConfigured(): Promise<{
       currentWeek: snap.weekStart,
       latestWeek: snap.weekStart,
       updated: false,
-      message: '주간 자동 갱신은 GitHub Actions(매주 일요일 05:30 KST)로 반영됩니다.',
+      message: '주간 자동 갱신은 매주 일요일 05:30 KST 기준으로 반영됩니다.',
     };
   }
 
   const now = Date.now();
   const sixHoursMs = 6 * 60 * 60 * 1000;
-  if (now - lastRefreshCheckMs < sixHoursMs) {
+  const fiveMinutesMs = 5 * 60 * 1000;
+  if (now < nextRefreshAllowedMs) {
     return {
       checked: false,
       hasRuntimeKey: true,
       currentWeek: snap.weekStart,
       latestWeek: snap.weekStart,
       updated: false,
-      message: '최근 6시간 이내에 이미 측정 주를 확인했습니다.',
+      message: '최근에 이미 측정 주를 확인했습니다. 잠시 후 다시 확인해 주세요.',
     };
   }
 
-  lastRefreshCheckMs = now;
+  nextRefreshAllowedMs = now + fiveMinutesMs;
   try {
     const res = await fetch('https://www.genrank.com/api/v2/runs?language=ko&scope=regional&weeks=2', {
       headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
@@ -178,6 +179,7 @@ export async function checkNewWeekIfConfigured(): Promise<{
     }
     const data = (await res.json()) as { runs?: Array<{ week_start: string; status: string }> };
     const latest = data.runs?.find((r) => r.status === 'completed')?.week_start ?? snap.weekStart;
+    nextRefreshAllowedMs = now + sixHoursMs;
     return {
       checked: true,
       hasRuntimeKey: true,
@@ -186,7 +188,7 @@ export async function checkNewWeekIfConfigured(): Promise<{
       updated: false,
       message:
         latest > snap.weekStart
-          ? `새 측정 주(${latest})가 감지되었습니다. 주간 빌드 워크플로에서 스냅샷을 갱신하세요.`
+          ? `새 측정 주(${latest})가 감지되었습니다. 주간 갱신 작업으로 스냅샷이 곧 반영됩니다.`
           : `현재 최신 측정 주(${snap.weekStart}) 데이터를 사용 중입니다.`,
     };
   } catch {

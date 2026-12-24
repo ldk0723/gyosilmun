@@ -5,8 +5,11 @@ import { getRegionMeta, getSubjectMeta } from '@/lib/regions-map';
 export const dynamic = 'force-dynamic';
 
 function csvCell(val: unknown): string {
-  const s = String(val ?? '');
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  let s = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
 

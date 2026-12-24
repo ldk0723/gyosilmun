@@ -119,6 +119,17 @@ test('evaluates budget, undisclosed tuition, distance, and closed status honestl
     minYearsOpen: 0,
   });
   assert.equal(tooFar.status, 'over_distance');
+
+  const partialRange = evaluateAcademyFit(makeAcademy({}), {
+    origin,
+    maxKm: 2,
+    budgetKrw: 300000,
+    excludeUndisclosed: false,
+    scale: 'all',
+    minYearsOpen: 0,
+  });
+  assert.equal(partialRange.status, 'needs_check');
+  assert.ok(partialRange.reasons[0]?.includes('상위 과정'));
 });
 
 test('generates tailored consultation checklist including undisclosed tuition, new academy, subject items, and refund rules', () => {

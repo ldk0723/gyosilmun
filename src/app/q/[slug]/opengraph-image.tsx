@@ -21,7 +21,7 @@ export default async function Image({
   const priceText = q ? `${q.priceMentionCount}/${q.validResponseCount}` : '0/0';
   const medianMan =
     q && q.benchmark.medianKrw !== null
-      ? `${Math.round(q.benchmark.medianKrw / 10000)}0,000 KRW`
+      ? `${q.benchmark.medianKrw.toLocaleString('en-US')} KRW`
       : 'N/A';
   const badgeText = `${q?.weekStart ?? '2026-12-20'} · GENRANK x NEIS`;
   const slugLabel = slug.replace('services-education-', '').replace('--', ' / ').toUpperCase();

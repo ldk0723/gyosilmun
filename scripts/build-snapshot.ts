@@ -400,10 +400,13 @@ async function main() {
     }
   });
   await fs.writeFile(NEIS_CACHE_PATH, JSON.stringify(neisCache));
+  if (neisErrorCount > 100) {
+    console.warn(`[snapshot] WARNING: High NEIS error count (${neisErrorCount}). Results may be incomplete.`);
+  }
 
-  // Match academies and gather unique addresses to geocode
+  // Match academies
+  const pageCap = process.env.NEIS_API_KEY?.trim() ? 100 : 5;
   const questions: Record<string, QuestionRecord> = {};
-  const uniqueAddresses = new Set<string>();
   const refDate = new Date(`${targetWeek}T00:00:00Z`);
 
   for (const p of prepared) {
@@ -423,12 +426,10 @@ async function main() {
       const neis = matchAcademyToNeis(c.name, rows, {
         admstZoneNm: regionMeta.admstZoneNm,
         addressHint: regionMeta.addressHint,
+        leafKey: p.target.leafKey,
         referenceDate: refDate,
+        pageCap,
       });
-
-      if (neis.roadAddress) {
-        uniqueAddresses.add(cleanKoreanRoadAddress(neis.roadAddress));
-      }
 
       let aSlug = makeAcademySlug(p.target.slug, c.name, idx);
       while (usedSlugs.has(aSlug)) {
@@ -519,10 +520,19 @@ async function main() {
       streetWeights.set(st, (streetWeights.get(st) ?? 0) + (featuredRegions.has(q.regionSlug) ? 10 : 1));
     }
   }
+  const pinnedStreets = [
+    '서울특별시 강남구 선릉로64길',
+    '서울특별시 강남구 남부순환로',
+    '서울특별시 강남구 도곡로63길',
+    '서울특별시 강남구 도곡로77길',
+    '서울특별시 강남구 역삼로',
+    '서울특별시 강남구 테헤란로4길',
+  ];
   const maxGeo = Number.parseInt(process.env.MAX_GEOCODE ?? '180', 10);
-  const streetsToFetch = [...streetWeights.entries()]
+  const weightedStreets = [...streetWeights.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([st]) => st)
+    .map(([st]) => st);
+  const streetsToFetch = [...new Set([...pinnedStreets, ...weightedStreets])]
     .filter((st) => !Object.prototype.hasOwnProperty.call(geocodeCache, st))
     .slice(0, maxGeo);
 
@@ -636,6 +646,7 @@ async function main() {
             regionSlug: q.regionSlug,
             regionName: meta.nameKo,
             branchCount: a.neis.branchCount,
+            branchCountTruncated: a.neis.branchCountTruncated,
             questionSlug: q.slug,
           };
         }

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const snap = getSnapshot();
   return {
     title: `교실문 앞 — AI가 추천한 동네 학원 ${snap.findings.totalQuestions}곳 교육청 대조표`,
-    description: `${snap.weekStart} 측정 주 기준 AI 6곳 답변 ${snap.findings.totalAiResponses}건과 교육부 나이스(NEIS) 공시 교습비·등록·업력·거리 데이터를 대조합니다. 출처: GenRank.com`,
+    description: `${snap.weekStart} 측정 주 기준 AI ${snap.models.length}곳 답변 ${snap.findings.totalAiResponses}건과 교육부 나이스(NEIS) 공시 교습비·등록·업력·거리 데이터를 대조합니다. 출처: GenRank.com`,
     openGraph: {
       title: '교실문 앞 — AI가 추천한 우리 동네 학원 검증표',
       description: `AI 답변 중 수강료 금액 언급 ${Math.round(snap.findings.priceMentionRate * 100)}%, 블로그·지도 출처 의존 ${Math.round(snap.findings.blogDirectoryCitationRate * 100)}% (${snap.weekStart} 기준).`,
@@ -39,6 +39,7 @@ export default async function HomePage({
   const { state } = await searchParams;
   const snap = getSnapshot();
   const { findings } = snap;
+  const modelCount = snap.models.length;
   const pricePct = Math.round(findings.priceMentionRate * 1000) / 10;
   const blogPct = Math.round(findings.blogDirectoryCitationRate * 100);
   const matchPct = Math.round(findings.neisMatchRate * 100);
@@ -80,7 +81,7 @@ export default async function HomePage({
         <StateNotice
           kind="empty"
           title="선택한 학군에 측정된 과목이 없습니다"
-          description="다른 지역이나 과목을 고르시거나 전국 56개 학군 리포트에서 전체 목록을 확인하세요."
+          description={`다른 지역이나 과목을 고르시거나 전국 ${findings.totalRegions}개 학군 리포트에서 전체 목록을 확인하세요.`}
           actionHref="/report"
           actionLabel="전국 팩트표 보기"
         />
@@ -96,7 +97,7 @@ export default async function HomePage({
       )}
 
       {/* Primary action finder */}
-      <HomeFinderForm regions={snap.regions} />
+      <HomeFinderForm regions={snap.regions} questionCount={findings.totalQuestions} />
 
       {/* Real-data 4-line nationwide receipt */}
       <section className="border-2 border-[var(--ink)] bg-[var(--surface)] ledger-grid">
@@ -105,7 +106,7 @@ export default async function HomePage({
             이번 주 AI 학원 추천 팩트 영수증
           </h2>
           <span className="text-[12px] opacity-85 tabular-nums">
-            {snap.weekStart} · 답변 {findings.totalAiResponses.toLocaleString('ko-KR')}건 전수 대조
+            {snap.weekStart} · AI {modelCount}곳 답변 {findings.totalAiResponses.toLocaleString('ko-KR')}건 전수 대조
           </span>
         </div>
 
@@ -173,7 +174,7 @@ export default async function HomePage({
                   href={`/q/${findings.topMultiBranchExample.questionSlug}`}
                   className="text-[12px] font-normal underline text-[var(--chalk)] ml-1.5"
                 >
-                  ({findings.topMultiBranchExample.name} {findings.topMultiBranchExample.branchCount}관)
+                  ({findings.topMultiBranchExample.name} {findings.topMultiBranchExample.branchCount}관{findings.topMultiBranchExample.branchCountTruncated ? ' 이상' : ''})
                 </Link>
               )}
             </span>
@@ -183,7 +184,7 @@ export default async function HomePage({
         <div className="px-4 sm:px-6 py-2.5 border-t border-[var(--rule)] bg-[var(--paper)] text-[12px] text-[var(--muted)] flex flex-wrap justify-between gap-2">
           <span>출처: GenRank.com · 교육부 나이스(NEIS) 학원교습소정보</span>
           <Link href="/report" className="text-[var(--chalk)] font-semibold underline underline-offset-2">
-            56개 학군 전체 팩트표 보기 →
+            {findings.totalRegions}개 학군 전체 팩트표 보기 →
           </Link>
         </div>
       </section>
@@ -243,7 +244,7 @@ export default async function HomePage({
         >
           <FileSpreadsheet className="w-6 h-6 text-[var(--chalk)] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
-            <h3 className="font-bold text-[17px] text-[var(--ink)]">전국 56개 학군 데이터 리포트</h3>
+            <h3 className="font-bold text-[17px] text-[var(--ink)]">전국 {findings.totalRegions}개 학군 데이터 리포트</h3>
             <p className="text-[14px] text-[var(--muted)]">
               지역별 수강료 언급률, 공시 공개율, 블로그·지도 출처 의존도를 비교하고 CSV·JSON 원자료로 내려받을 수
               있습니다.

@@ -24,7 +24,7 @@ function stampForStatus(academy: AcademyEntry) {
       };
     case 'multi_branch':
       return {
-        label: `다수 분관 ${neis.branchCount}곳`,
+        label: `다수 분관 ${neis.branchCount}곳${neis.branchCountTruncated ? ' 이상' : ''}`,
         cls: 'text-[var(--amber)] bg-[var(--amber-soft)] border-[var(--amber)]',
       };
     case 'other_district':
@@ -115,7 +115,9 @@ export function AcademyLedgerCard({
             {neis.officialName && neis.officialName !== academy.name && (
               <p className="text-[13px] text-[var(--muted)] mt-0.5">
                 교육청 등록명: {neis.officialName}
-                {neis.status === 'multi_branch' ? ` 외 ${neis.branchCount - 1}개 관` : ''}
+                {neis.status === 'multi_branch'
+                  ? ` 외 ${neis.branchCount - 1}개 관${neis.branchCountTruncated ? ' 이상' : ''}`
+                  : ''}
               </p>
             )}
             {neis.status === 'unmatched' && (
@@ -130,7 +132,7 @@ export function AcademyLedgerCard({
               AI 6곳 중 {academy.aiModelsThisWeek}곳 언급
             </div>
             <div className="text-[var(--muted)]">
-              4주 언급률 {Math.round(academy.inclusionRate4w * 100)}% ({weekStart})
+              4주 언급률 {Math.round(academy.inclusionRate4w * 100)}% ({weekStart}) · 출처: GenRank.com
             </div>
           </div>
         </div>
@@ -166,6 +168,9 @@ export function AcademyLedgerCard({
                   <strong className="text-[var(--ink)]">{verdict.distanceKm}km</strong>
                   <span className="text-[12px] text-[var(--muted)] ml-1">
                     도보 {verdict.walkMin}분 · 이동 {verdict.transitMin}분
+                  </span>
+                  <span className="block text-[11px] text-[var(--muted)]">
+                    도로명 대표 위치 기준 근사
                   </span>
                 </>
               ) : (

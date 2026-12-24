@@ -134,9 +134,18 @@ export function evaluateAcademyFit(
 
   if (!hasTuition) {
     reasons.push('공시 교습비 미기재 — 상담 시 월 수강료 확인 필요');
+  } else if (
+    criteria.budgetKrw !== null &&
+    academy.neis.tuition.maxKrw !== null &&
+    academy.neis.tuition.minKrw! <= criteria.budgetKrw &&
+    academy.neis.tuition.maxKrw > criteria.budgetKrw
+  ) {
+    reasons.push(
+      `일부 상위 과정(${formatKrwMan(academy.neis.tuition.maxKrw)})은 예산 초과 — 수강 학년 과정명 확인 필요`,
+    );
   }
   if (academy.neis.status === 'multi_branch') {
-    reasons.push(`동일 브랜드 분관 ${academy.neis.branchCount}곳 — 실제 등원 지점 확인 필요`);
+    reasons.push(`동일 브랜드 분관 ${academy.neis.branchCount}곳${academy.neis.branchCountTruncated ? ' 이상' : ''} — 실제 등원 지점 확인 필요`);
   }
   if (academy.neis.status === 'other_district') {
     reasons.push(`타 행정구역(${academy.neis.admstZoneNm ?? '인근'}) 등록 확인됨`);

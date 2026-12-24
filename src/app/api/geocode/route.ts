@@ -4,7 +4,9 @@ import { geocodeKoreanAddress, type GeocodeResult } from '@/lib/geocode-client';
 export const dynamic = 'force-dynamic';
 
 const MAX_CACHE = 500;
-const cache = new Map<string, GeocodeResult | null>();
+const HIT_TTL_MS = 60 * 60 * 1000;
+const MISS_TTL_MS = 5 * 60 * 1000;
+const cache = new Map<string, { value: GeocodeResult | null; expiresAt: number }>();
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get('q')?.trim() ?? '';
@@ -16,16 +18,18 @@ export async function GET(req: NextRequest) {
   }
 
   const key = q.toLowerCase();
+  const now = Date.now();
+  const cached = cache.get(key);
   let result: GeocodeResult | null;
-  if (cache.has(key)) {
-    result = cache.get(key) ?? null;
+  if (cached && cached.expiresAt > now) {
+    result = cached.value;
   } else {
     result = await geocodeKoreanAddress(q, { timeoutMs: 4000 });
     if (cache.size >= MAX_CACHE) {
       const oldestKey = cache.keys().next().value;
       if (oldestKey) cache.delete(oldestKey);
     }
-    cache.set(key, result);
+    cache.set(key, { value: result, expiresAt: now + (result ? HIT_TTL_MS : MISS_TTL_MS) });
   }
 
   if (!result) {

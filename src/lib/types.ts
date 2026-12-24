@@ -132,6 +132,7 @@ export interface NeisMatchResult {
   admstZoneNm: string | null;
   loadDtm: string | null;
   branchCount: number;
+  branchCountTruncated?: boolean;
   branches: NeisBranchSummary[];
   tuition: TuitionSummary;
   lat: number | null;
@@ -266,6 +267,7 @@ export interface NationwideFindings {
     regionSlug: string;
     regionName: string;
     branchCount: number;
+    branchCountTruncated?: boolean;
     questionSlug: string;
   } | null;
   nationalMedianTuitionKrw: number | null;

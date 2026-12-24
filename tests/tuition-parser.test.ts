@@ -42,6 +42,30 @@ test('never emits 0원 or NaN for blank, zero, negative, or corrupted tuition va
   }
 });
 
+test('handles comma-formatted amounts, trailing paren digits, discount rows, and 기초1 level accurately', () => {
+  const commaParsed = parseTuitionCourses('수학:180,000원, 영어:1,200,000원');
+  assert.deepEqual(
+    commaParsed.map((c) => c.amountKrw),
+    [180000, 1200000],
+  );
+
+  // Rejects trailing paren digits concatenation & range concatenation
+  assert.deepEqual(parseTuitionCourses('수학:180000 (주3회)'), []);
+  assert.deepEqual(parseTuitionCourses('수학:100~200'), []);
+
+  // Excludes non-tuition discount/adjustment lines
+  const withoutDiscount = parseTuitionCourses('형제할인:5000, 초등영어:220000, 교재비:15000');
+  assert.equal(withoutDiscount.length, 1);
+  assert.equal(withoutDiscount[0].courseName, '초등영어');
+
+  // 기초1 / 영어기초2반 must NOT be classified as 초등
+  const basic = parseTuitionCourses('바이엘기초1:150000, 영어기초2반:200000, 초1수학:180000');
+  assert.deepEqual(
+    basic.map((c) => c.level),
+    ['일반', '일반', '초등'],
+  );
+});
+
 test('computes region benchmark ignoring undisclosed entries', () => {
   const samples = [
     parseTuitionCourses('초등수학:150000, 중등수학:250000'),

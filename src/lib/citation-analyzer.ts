@@ -7,11 +7,22 @@ import type {
 } from './types.ts';
 
 const PRICE_MENTION_RE =
-  /(?:월\s*)?\d{1,3}(?:,\d{3})+\s*원|\d+(?:\.\d+)?\s*만\s*원|\d+\s*천\s*원/;
+  /(?:월\s*)?\d{1,3}(?:,\d{3})+\s*원|(?:[1-9]\d{3,})\s*원|\d+(?:\.\d+)?\s*만\s*원|\d+\s*만\s*~\s*\d+\s*만|\d+\s*천\s*원/g;
+
+const NON_TUITION_CONTEXT_RE = /(장학금|국비지원|내일배움카드|할인|이벤트|체험\s*수업|원데이|환급|지원금)/;
 
 export function hasConcretePriceMention(text: string | null | undefined): boolean {
   if (!text) return false;
-  return PRICE_MENTION_RE.test(text);
+  PRICE_MENTION_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = PRICE_MENTION_RE.exec(text)) !== null) {
+    const start = Math.max(0, m.index - 18);
+    const end = Math.min(text.length, m.index + m[0].length + 18);
+    const context = text.slice(start, end);
+    if (NON_TUITION_CONTEXT_RE.test(context)) continue;
+    return true;
+  }
+  return false;
 }
 
 export function classifyCitationBucket(

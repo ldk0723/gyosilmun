@@ -27,6 +27,7 @@ export function PasteCheckClient({
 }: PasteCheckClientProps) {
   const [officeCode, setOfficeCode] = useState(defaultOfficeCode);
   const [admstZoneNm, setAdmstZoneNm] = useState(defaultAdmstZoneNm);
+  const [sampleRegionSlug, setSampleRegionSlug] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -36,6 +37,7 @@ export function PasteCheckClient({
   const handleLoadSample = () => {
     setOfficeCode('B10');
     setAdmstZoneNm('강남구');
+    setSampleRegionSlug('seoul-gangnam');
     setText(sampleAnswer);
     setError(null);
   };
@@ -51,15 +53,25 @@ export function PasteCheckClient({
     setSlow(false);
     setError(null);
     const timer = window.setTimeout(() => setSlow(true), 2500);
+    const controller = new AbortController();
+    const abortTimer = window.setTimeout(() => controller.abort(), 12000);
+
+    const resolvedRegionSlug =
+      sampleRegionSlug && officeCode === 'B10' && admstZoneNm.trim() === '강남구'
+        ? sampleRegionSlug
+        : officeCode === defaultOfficeCode && admstZoneNm.trim() === defaultAdmstZoneNm
+          ? defaultRegionSlug
+          : null;
 
     try {
       const res = await fetch('/api/check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           officeCode,
           admstZoneNm: admstZoneNm.trim() || null,
-          regionSlug: officeCode === defaultOfficeCode && admstZoneNm === defaultAdmstZoneNm ? defaultRegionSlug : null,
+          regionSlug: resolvedRegionSlug,
           text,
         }),
       });
@@ -69,9 +81,10 @@ export function PasteCheckClient({
       const data = (await res.json()) as PasteCheckOutput;
       setResult(data);
     } catch {
-      setError('실시간 교육청 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      setError('실시간 교육청 조회가 지연되거나 실패했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       window.clearTimeout(timer);
+      window.clearTimeout(abortTimer);
       setLoading(false);
       setSlow(false);
     }
@@ -88,7 +101,10 @@ export function PasteCheckClient({
             <span className="text-[13px] font-semibold">시도교육청</span>
             <select
               value={officeCode}
-              onChange={(e) => setOfficeCode(e.target.value)}
+              onChange={(e) => {
+                setOfficeCode(e.target.value);
+                setSampleRegionSlug(null);
+              }}
               className="touch-target w-full border-2 border-[var(--rule)] bg-[var(--paper)] px-3 text-[16px]"
             >
               {Object.values(SIDO_OFFICES).map((o) => (
@@ -104,7 +120,10 @@ export function PasteCheckClient({
             <input
               type="text"
               value={admstZoneNm}
-              onChange={(e) => setAdmstZoneNm(e.target.value)}
+              onChange={(e) => {
+                setAdmstZoneNm(e.target.value);
+                setSampleRegionSlug(null);
+              }}
               placeholder="예: 강남구, 해운대구, 성남시"
               className="touch-target w-full border-2 border-[var(--rule)] bg-[var(--surface)] px-3 text-[16px]"
             />
@@ -132,9 +151,14 @@ export function PasteCheckClient({
             className="w-full border-2 border-[var(--rule)] focus:border-[var(--chalk)] bg-[var(--paper)] p-3 text-[15px] leading-relaxed"
           />
           <div className="flex justify-between text-[12px] text-[var(--muted)] tabular-nums">
-            <span>입력 내용은 실시간 대조 후 즉시 폐기됩니다 (no-store)</span>
+            <span>입력 내용은 대조 후 즉시 폐기되며 저장하지 않습니다</span>
             <span>{text.length.toLocaleString('ko-KR')} / 6,000자</span>
           </div>
+          {text.length >= 6000 && (
+            <p className="text-[12px] text-[var(--amber)] font-medium">
+              입력 글이 6,000자 한도에 도달했습니다. 앞부분 6,000자까지만 학원명을 추출해 확인합니다.
+            </p>
+          )}
         </label>
 
         <div className="flex flex-wrap gap-2">
@@ -151,6 +175,7 @@ export function PasteCheckClient({
               type="button"
               onClick={() => {
                 setText('');
+                setSampleRegionSlug(null);
                 setResult(null);
                 setError(null);
               }}
@@ -166,7 +191,7 @@ export function PasteCheckClient({
         <StateNotice
           kind="slow"
           title="교육청 나이스 응답이 평소보다 느립니다"
-          description="최대 4초까지 기다린 뒤 결과를 표시합니다."
+          description="최대 10초 안팎까지 기다린 뒤 결과를 표시합니다."
         />
       )}
 
@@ -189,6 +214,14 @@ export function PasteCheckClient({
               GenRank 기준 주 {weekStart} · 교육부 나이스 실시간
             </span>
           </div>
+
+          {result.truncated && (
+            <StateNotice
+              kind="slow"
+              title="앞부분 6,000자까지만 분석했습니다"
+              description="나머지 학원을 확인하려면 뒷부분을 나눠서 붙여 넣어 주세요."
+            />
+          )}
 
           {result.notice && (
             <StateNotice
@@ -222,7 +255,7 @@ export function PasteCheckClient({
                       {neis.status === 'exact'
                         ? `개원 · ${neis.yearsOpen ?? 0}년차`
                         : neis.status === 'multi_branch'
-                          ? `다수 분관 ${neis.branchCount}곳`
+                          ? `다수 분관 ${neis.branchCount}곳${neis.branchCountTruncated ? ' 이상' : ''}`
                           : neis.status === 'other_district'
                             ? `타 지역(${neis.admstZoneNm})`
                             : neis.status === 'closed_or_paused'
@@ -262,7 +295,7 @@ export function PasteCheckClient({
                         이번 주 GenRank 6대 AI 측정에도 등장함 ({weekStart})
                       </p>
                       {item.genrankMatches.map((gm) => (
-                        <div key={gm.questionSlug} className="flex flex-wrap items-center justify-between gap-2">
+                        <div key={`${gm.questionSlug}:${gm.name}`} className="flex flex-wrap items-center justify-between gap-2">
                           <Link
                             href={`/q/${gm.questionSlug}`}
                             className="underline underline-offset-2 text-[var(--ink)]"

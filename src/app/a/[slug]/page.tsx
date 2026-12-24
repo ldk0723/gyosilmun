@@ -8,20 +8,28 @@ import { STATUTORY_REFUND_RULES, buildConsultationChecklist, formatKrwMan } from
 
 export const dynamic = 'force-dynamic';
 
+function safeDecodeSlug(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const decoded = decodeURIComponent(slug);
-  const found = getAcademyBySlug(decoded);
+  const decoded = safeDecodeSlug(slug);
+  const found = decoded ? getAcademyBySlug(decoded) : null;
   if (!found) return { title: '학원 정보를 찾을 수 없습니다' };
   const region = getRegionMeta(found.academy.regionSlug);
   const subject = getSubjectMeta(found.academy.leafKey);
   return {
     title: `${found.academy.name} (${region?.shortName ?? ''} ${subject?.shortLabel ?? ''}) 교육청 등록증·교습비`,
-    description: `${found.academy.name}의 교육부 나이스(NEIS) 등록 상태(${found.academy.neis.regStatus ?? '미일치'}), 공시 교습비(${formatKrwMan(found.academy.neis.tuition.minKrw)}), 일시수용정원, AI 6곳 언급 기록. 출처: GenRank.com`,
+    description: `${found.academy.name}의 교육부 나이스(NEIS) 등록 상태(${found.academy.neis.regStatus ?? '미일치'}), 공시 교습비(${formatKrwMan(found.academy.neis.tuition.minKrw)}), 일시수용정원, AI ${getSnapshot().models.length}곳 언급 기록. 출처: GenRank.com`,
   };
 }
 
@@ -31,7 +39,8 @@ export default async function AcademyDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const found = getAcademyBySlug(decodeURIComponent(slug));
+  const decoded = safeDecodeSlug(slug);
+  const found = decoded ? getAcademyBySlug(decoded) : null;
   if (!found) notFound();
 
   const { academy, question } = found;
@@ -109,7 +118,7 @@ export default async function AcademyDetailPage({
             <div className="flex justify-between gap-2">
               <dt className="text-[var(--muted)]">설립일 / 업력</dt>
               <dd>
-                {neis.estblYmd
+                {neis.estblYmd && /^\d{8}$/.test(neis.estblYmd)
                   ? `${neis.estblYmd.slice(0, 4)}.${neis.estblYmd.slice(4, 6)}.${neis.estblYmd.slice(6, 8)} (${neis.yearsOpen ?? 0}년차)`
                   : '미기재'}
               </dd>
@@ -188,7 +197,7 @@ export default async function AcademyDetailPage({
           </div>
         ) : (
           <p className="text-[15px] text-[var(--amber)] font-medium">
-            공시 미기재 — 공개 응답에 교습비 금액이 없습니다. 무료나 0원이 아니므로 상담 시 교습비 게시표를
+            공시 미기재 — 공개 자료에 교습비 금액이 없습니다. 무료나 0원이 아니므로 상담 시 교습비 게시표를
             확인해야 합니다.
             {question.benchmark.medianKrw !== null && (
               <span className="block text-[13px] text-[var(--muted)] mt-1 font-normal">
@@ -204,11 +213,11 @@ export default async function AcademyDetailPage({
       {neis.branches.length > 1 && (
         <section className="border border-[var(--rule)] bg-[var(--surface)] p-5 space-y-3">
           <h2 className="font-serif-ledger font-bold text-[19px]">
-            같은 이름으로 등록된 분관 ({neis.branchCount}곳 중 상위 {neis.branches.length}곳)
+            같은 이름으로 등록된 분관 ({neis.branchCount}곳{neis.branchCountTruncated ? ' 이상' : ''} 중 상위 {neis.branches.length}곳)
           </h2>
           <div className="divide-y divide-[var(--rule)] text-[14px]">
             {neis.branches.map((b) => (
-              <div key={b.asnum} className="py-2.5 flex flex-wrap justify-between gap-2">
+              <div key={`${b.asnum}-${b.officialName}`} className="py-2.5 flex flex-wrap justify-between gap-2">
                 <div>
                   <strong className="text-[var(--ink)]">{b.officialName}</strong>{' '}
                   <span className="text-[12px] text-[var(--muted)]">({b.regStatus})</span>

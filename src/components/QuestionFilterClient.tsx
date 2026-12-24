@@ -109,8 +109,17 @@ export function QuestionFilterClient({
     if (q.length < 2) return;
     setAddrStatus('loading');
     setAddrMessage('');
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        setAddrStatus('error');
+        setAddrMessage(`위치 검색 요청 실패 (HTTP ${res.status}). 위 거점 역을 선택해 주세요.`);
+        return;
+      }
       const data = (await res.json()) as {
         ok: boolean;
         result?: { lat: number; lng: number; label: string };
@@ -123,10 +132,12 @@ export function QuestionFilterClient({
       }
       setCustomOrigin({ name: q, lat: data.result.lat, lng: data.result.lng });
       setAddrStatus('idle');
-      setAddrMessage(`출발지 설정됨: ${data.result.label}`);
+      setAddrMessage(`출발지 설정됨: ${data.result.label} (도로명 대표 위치 기준 근사)`);
     } catch {
       setAddrStatus('error');
       setAddrMessage('위치 검색 연결이 지연되고 있습니다. 위 거점 역을 선택해 주세요.');
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   };
 

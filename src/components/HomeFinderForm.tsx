@@ -8,6 +8,7 @@ import type { RegionSummary, SubjectLeafKey } from '@/lib/types';
 
 interface HomeFinderFormProps {
   regions: RegionSummary[];
+  questionCount?: number;
 }
 
 const BUDGET_PRESETS = [
@@ -18,8 +19,9 @@ const BUDGET_PRESETS = [
   { label: '60만원 이하', value: '600000' },
 ];
 
-export function HomeFinderForm({ regions }: HomeFinderFormProps) {
+export function HomeFinderForm({ regions, questionCount }: HomeFinderFormProps) {
   const router = useRouter();
+  const totalQuestions = questionCount ?? regions.reduce((sum, r) => sum + r.questionCount, 0);
   const defaultRegion =
     regions.find((r) => r.slug === 'seoul-gangnam') ?? regions[0];
   const [regionSlug, setRegionSlug] = useState(defaultRegion?.slug ?? '');
@@ -57,7 +59,9 @@ export function HomeFinderForm({ regions }: HomeFinderFormProps) {
         <h2 className="font-serif-ledger font-bold text-[19px] text-[var(--ink)]">
           우리 동네 AI 추천 학원 대조하기
         </h2>
-        <span className="text-[13px] text-[var(--muted)]">56개 학군 · 183개 과목</span>
+        <span className="text-[13px] text-[var(--muted)] tabular-nums">
+          {regions.length}개 학군 · {totalQuestions}개 과목
+        </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

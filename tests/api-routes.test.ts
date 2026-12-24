@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NextRequest } from 'next/server';
 import {
   getSnapshot,
   getQuestionBySlug,
@@ -8,6 +9,7 @@ import {
   getAcademyBySlug,
 } from '../src/lib/snapshot-store.ts';
 import { runPasteCheck } from '../src/app/api/check/check-handler.ts';
+import { POST as checkPost } from '../src/app/api/check/route.ts';
 
 test('snapshot store loads real 56-region data with Gangnam math and category details', () => {
   const snap = getSnapshot();
@@ -54,13 +56,15 @@ test('paste check safely handles empty text, generic words, XSS, and 6000+ chars
   assert.ok(!JSON.stringify(xssRes).includes('<script>'));
 });
 
-test('paste check degrades gracefully when NEIS times out', async () => {
+test('paste check degrades gracefully when NEIS times out and warns on invalid officeCode', async () => {
   const res = await runPasteCheck(
     {
-      officeCode: 'B10',
+      officeCode: 'INVALID',
       admstZoneNm: '강남구',
       regionSlug: 'seoul-gangnam',
-      text: '1. **준토에듀수학학원** 추천합니다.',
+      originLat: 10,
+      originLng: 10,
+      text: '1. **준토에듀수학학원 - 대치동** 추천합니다.',
     },
     {
       neisQueryFn: async () => {
@@ -69,6 +73,38 @@ test('paste check degrades gracefully when NEIS times out', async () => {
     },
   );
   assert.equal(res.neisError, true);
+  assert.equal(res.officeCode, 'B10');
+  assert.ok(res.notice?.includes('INVALID'));
   assert.equal(res.items.length, 1);
   assert.equal(res.items[0].neis.status, 'unmatched');
+  assert.equal(res.items[0].distanceKm, null);
+});
+
+test('POST /api/check enforces no-store header, 400 on malformed JSON, and 413 on oversized body', async () => {
+  const badJsonReq = new NextRequest('http://localhost/api/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{bad json',
+  });
+  const badJsonRes = await checkPost(badJsonReq);
+  assert.equal(badJsonRes.status, 400);
+  assert.equal(badJsonRes.headers.get('cache-control'), 'no-store');
+
+  const bigReq = new NextRequest('http://localhost/api/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: '가'.repeat(60000) }),
+  });
+  const bigRes = await checkPost(bigReq);
+  assert.equal(bigRes.status, 413);
+  assert.equal(bigRes.headers.get('cache-control'), 'no-store');
+
+  const okReq = new NextRequest('http://localhost/api/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ officeCode: 'B10', admstZoneNm: '강남구', text: '학원 추천해 주세요' }),
+  });
+  const okRes = await checkPost(okReq);
+  assert.equal(okRes.status, 200);
+  assert.equal(okRes.headers.get('cache-control'), 'no-store');
 });

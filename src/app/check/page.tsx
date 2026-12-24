@@ -36,7 +36,15 @@ export default async function CheckPage({
         </h1>
         <p className="text-[15px] text-[var(--muted)]">
           개인 대화에서 받은 추천 결과는 주간 공개 측정 결과와 다를 수 있습니다. 받은 답변을 그대로 붙여 넣으면
-          학원명을 뽑아 교육청 등록증과 공시 교습비, 이번 주 GenRank 등장 여부를 한 번에 확인합니다.
+          학원명을 뽑아 교육청 등록증과 공시 교습비, 이번 주 GenRank 등장 여부를 한 번에 확인합니다.{' '}
+          <a
+            href="https://www.genrank.com/ko-kr/q/services-education-math--seoul-gangnam"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--chalk)] underline underline-offset-4"
+          >
+            강남 수학학원 GenRank 원문 ↗
+          </a>
         </p>
       </div>
 

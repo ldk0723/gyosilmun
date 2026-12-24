@@ -7,11 +7,17 @@ import {
   buildGenRankLinks,
 } from '../src/lib/citation-analyzer.ts';
 
-test('detects real currency mentions without false-matching 학원', () => {
+test('detects real tuition mentions without false-matching 학원, scholarships, or discounts', () => {
   assert.equal(hasConcretePriceMention('강남 수학학원 추천합니다. 원장 직강입니다.'), false);
   assert.equal(hasConcretePriceMention('월 수강료는 상담 후 안내됩니다.'), false);
+  assert.equal(hasConcretePriceMention('1000만원 장학금 지원이 있습니다.'), false);
+  assert.equal(hasConcretePriceMention('첫 달 교육비 5만원 할인 이벤트'), false);
+  assert.equal(hasConcretePriceMention('체험수업은 약 3만 5천 원입니다.'), false);
+  assert.equal(hasConcretePriceMention('내일배움카드 300만원 국비지원 과정'), false);
   assert.equal(hasConcretePriceMention('월 28만원 수준입니다.'), true);
+  assert.equal(hasConcretePriceMention('월 25만~30만 수준입니다.'), true);
   assert.equal(hasConcretePriceMention('수강료는 320,000원입니다.'), true);
+  assert.equal(hasConcretePriceMention('월 350000원 정도입니다.'), true);
   assert.equal(hasConcretePriceMention('회당 5천원 정도 추가됩니다.'), true);
 });
 

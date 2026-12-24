@@ -77,8 +77,8 @@ async function verifyHtmlRoute(route: string, opts: { requireGenRankLink?: boole
   if (!/\d{4}-\d{2}-\d{2}/.test(html)) {
     errors.push(`[ATTRIBUTION] ${route} missing measurement week date`);
   }
-  if (opts.requireGenRankLink !== false && !html.includes('https://www.genrank.com/ko-kr')) {
-    errors.push(`[GENRANK LINK] ${route} missing GenRank.com deep link`);
+  if (opts.requireGenRankLink !== false && !/https:\/\/www\.genrank\.com\/ko-kr\/(q|e|c)\//.test(html)) {
+    errors.push(`[GENRANK LINK] ${route} missing GenRank.com deep link (/ko-kr/(q|e|c)/)`);
   }
   return html;
 }
