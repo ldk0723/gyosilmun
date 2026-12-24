@@ -5,7 +5,7 @@ import { computeRegionBenchmark, parseTuitionCourses } from '../src/lib/tuition-
 import { extractCoreStem, matchAcademyToNeis } from '../src/lib/neis-matcher.ts';
 import { analyzeQuestionResponses, buildGenRankLinks, hasConcretePriceMention } from '../src/lib/citation-analyzer.ts';
 import { queryNeisAcademies } from '../src/lib/neis-client.ts';
-import { cleanKoreanRoadAddress, geocodeKoreanAddress } from '../src/lib/geocode-client.ts';
+import { cleanKoreanRoadAddress, extractRoadStreetPrefix, geocodeKoreanAddress } from '../src/lib/geocode-client.ts';
 import type {
   AcademyEntry,
   AiModelInfo,
@@ -504,31 +504,51 @@ async function main() {
     };
   }
 
-  // Geocode unique addresses via Photon (fast) with persistent disk cache
-  const addressesToFetch = [...uniqueAddresses].filter(
-    (addr) => addr.length >= 4 && !Object.prototype.hasOwnProperty.call(geocodeCache, addr),
-  );
-  console.log(
-    `[snapshot] 4/5 Geocoding ${addressesToFetch.length} new unique road addresses (${uniqueAddresses.size} total)...`,
-  );
-  let geoDone = 0;
-  await runPool(addressesToFetch, 8, async (addr) => {
-    const res = await geocodeKoreanAddress(addr, { timeoutMs: 2500, skipNominatim: true });
-    geocodeCache[addr] = res;
-    geoDone += 1;
-    if (geoDone % 150 === 0 || geoDone === addressesToFetch.length) {
-      console.log(`[snapshot]   geocode progress ${geoDone}/${addressesToFetch.length}`);
-      await fs.writeFile(GEOCODE_CACHE_PATH, JSON.stringify(geocodeCache));
-    }
-  });
-  await fs.writeFile(GEOCODE_CACHE_PATH, JSON.stringify(geocodeCache));
-
-  // Attach geocoded coordinates to matched academies
+  // Geocode unique street prefixes prioritized by featured school districts & frequency (Nominatim 1 req/sec policy)
+  const featuredRegions = new Set([
+    'seoul-gangnam', 'seoul-seocho', 'seoul-songpa', 'seoul-yangcheon', 'seoul-nowon',
+    'gg-bundang', 'gg-anyang', 'gg-ilsan', 'busan-haeundae', 'daegu-suseong', 'incheon-songdo',
+    'busan', 'daegu', 'daejeon', 'gwangju', 'incheon',
+  ]);
+  const streetWeights = new Map<string, number>();
   for (const q of Object.values(questions)) {
     for (const a of q.academies) {
       if (!a.neis.roadAddress) continue;
-      const key = cleanKoreanRoadAddress(a.neis.roadAddress);
-      const geo = geocodeCache[key];
+      const st = extractRoadStreetPrefix(a.neis.roadAddress);
+      if (st.length < 4) continue;
+      streetWeights.set(st, (streetWeights.get(st) ?? 0) + (featuredRegions.has(q.regionSlug) ? 10 : 1));
+    }
+  }
+  const maxGeo = Number.parseInt(process.env.MAX_GEOCODE ?? '180', 10);
+  const streetsToFetch = [...streetWeights.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([st]) => st)
+    .filter((st) => !Object.prototype.hasOwnProperty.call(geocodeCache, st))
+    .slice(0, maxGeo);
+
+  console.log(
+    `[snapshot] 4/5 Geocoding ${streetsToFetch.length} priority streets via Nominatim (${streetWeights.size} total unique streets)...`,
+  );
+  for (let i = 0; i < streetsToFetch.length; i += 1) {
+    const st = streetsToFetch[i];
+    if (i > 0) await new Promise((r) => setTimeout(r, 1050));
+    const res = await geocodeKoreanAddress(st, { timeoutMs: 4500, skipPhoton: true });
+    geocodeCache[st] = res;
+    if ((i + 1) % 30 === 0 || i + 1 === streetsToFetch.length) {
+      const hitCount = Object.values(geocodeCache).filter(Boolean).length;
+      console.log(`[snapshot]   geocode progress ${i + 1}/${streetsToFetch.length} (cached hits: ${hitCount})`);
+      await fs.writeFile(GEOCODE_CACHE_PATH, JSON.stringify(geocodeCache));
+    }
+  }
+  await fs.writeFile(GEOCODE_CACHE_PATH, JSON.stringify(geocodeCache));
+
+  // Attach geocoded coordinates to matched academies (full address or street prefix match)
+  for (const q of Object.values(questions)) {
+    for (const a of q.academies) {
+      if (!a.neis.roadAddress) continue;
+      const fullKey = cleanKoreanRoadAddress(a.neis.roadAddress);
+      const streetKey = extractRoadStreetPrefix(a.neis.roadAddress);
+      const geo = geocodeCache[fullKey] ?? geocodeCache[streetKey];
       if (geo) {
         a.neis.lat = geo.lat;
         a.neis.lng = geo.lng;
