@@ -9,6 +9,7 @@ node_modules/.cache/
 coverage/
 data/neis-cache.json
 data/geocode-cache.json
+data/genrank-bulk-*.json
 tests/
 docs/
 scripts/
