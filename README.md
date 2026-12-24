@@ -5,7 +5,7 @@
 GenRank.com 개발·영상 공모전 2027(개발 부문) 출품작입니다.  
 주요 AI 6곳의 지역 학원 추천 결과(GenRank API v2)와 교육부 나이스(NEIS) 학원교습소정보 공개 데이터를 **100% 실측 데이터로 교차 검증**하여, 학부모·학생이 상담 전에 현실 조건(공시 교습비·거리·등록 상태·업력·분관 수·AI 인용 출처)을 확인할 수 있게 돕습니다.
 
-- **배포 URL (Google Cloud Run):** _(배포 완료 후 갱신)_
+- **배포 URL (Google Cloud Run):** https://gyosilmun-45gbyiqtfa-de.a.run.app
 - **데이터 기준 주:** `2026-12-20` (GenRank 방법론 `v7.2`)
 - **출처:** GenRank.com · 교육부 나이스(NEIS) 학원교습소정보 Open API
 
