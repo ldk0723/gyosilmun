@@ -18,3 +18,5 @@
 *.tsbuildinfo
 *.log
 /README.md
+/.agents/
+/.taste-skill/
