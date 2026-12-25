@@ -7,6 +7,8 @@ import { getRegionMeta, getSubjectMeta } from '@/lib/regions-map';
 import { formatKrwMan } from '@/lib/accessibility';
 import { QuestionFilterClient } from '@/components/QuestionFilterClient';
 
+import { SITE_URL } from '@/lib/site-url';
+
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
@@ -20,13 +22,28 @@ export async function generateMetadata({
   const region = getRegionMeta(q.regionSlug);
   const subject = getSubjectMeta(q.leafKey);
   const matched = q.academies.filter((a) => a.neis.status !== 'unmatched').length;
+  const routeUrl = `${SITE_URL}/q/${slug}`;
+  const ogImage = `/q/${slug}/opengraph-image`;
+  const ogTitle = `${region?.nameKo ?? q.regionSlug} ${subject?.label ?? q.leafKey} — 등록증·교습비·거리 검증`;
+  const ogDescription = `AI 답변 수강료 언급 ${q.priceMentionCount}/${q.validResponseCount}건 · 블로그·지도 출처 ${Math.round(q.citations.blogDirectoryRate * 100)}%.`;
 
   return {
     title: `${region?.nameKo ?? q.regionSlug} ${subject?.label ?? q.leafKey} AI 추천 검증`,
     description: `${q.weekStart} 기준 AI 6곳이 추천한 ${region?.nameKo ?? ''} ${subject?.label ?? ''} ${q.academies.length}곳 중 교육청 등록 확인 ${matched}곳, 공시 교습비 중앙값 ${formatKrwMan(q.benchmark.medianKrw)}. 출처: GenRank.com`,
+    alternates: {
+      canonical: routeUrl,
+    },
     openGraph: {
-      title: `${region?.nameKo ?? q.regionSlug} ${subject?.label ?? q.leafKey} — 등록증·교습비·거리 검증`,
-      description: `AI 답변 수강료 언급 ${q.priceMentionCount}/${q.validResponseCount}건 · 블로그·지도 출처 ${Math.round(q.citations.blogDirectoryRate * 100)}%.`,
+      title: ogTitle,
+      description: ogDescription,
+      url: routeUrl,
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: ogTitle,
+      description: ogDescription,
+      images: [ogImage],
     },
   };
 }

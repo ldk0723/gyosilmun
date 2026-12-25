@@ -8,6 +8,7 @@ import { STATUTORY_REFUND_RULES, buildConsultationChecklist, formatKrwMan } from
 import { detectExcerptClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
 import { PrintChecklistButton } from '@/components/PrintChecklistButton';
 import { SaveToTourButton } from '@/components/SaveToTourButton';
+import { SITE_URL } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,12 +28,33 @@ export async function generateMetadata({
   const { slug } = await params;
   const decoded = safeDecodeSlug(slug);
   const found = decoded ? getAcademyBySlug(decoded) : null;
-  if (!found) return { title: '학원 정보를 찾을 수 없습니다' };
+  if (!found || !decoded) return { title: '학원 정보를 찾을 수 없습니다' };
   const region = getRegionMeta(found.academy.regionSlug);
   const subject = getSubjectMeta(found.academy.leafKey);
+  const encodedSlug = encodeURIComponent(decoded);
+  const routeUrl = `${SITE_URL}/a/${encodedSlug}`;
+  const ogImage = `/a/${encodedSlug}/opengraph-image`;
+  const title = `${found.academy.name} (${region?.shortName ?? ''} ${subject?.shortLabel ?? ''}) 교육청 등록증·교습비`;
+  const description = `${found.academy.name}의 교육부 나이스(NEIS) 등록 상태(${found.academy.neis.regStatus ?? '미일치'}), 공시 교습비(${formatKrwMan(found.academy.neis.tuition.minKrw)}), 일시수용정원, AI ${getSnapshot().models.length}곳 언급 기록. 출처: GenRank.com`;
+
   return {
-    title: `${found.academy.name} (${region?.shortName ?? ''} ${subject?.shortLabel ?? ''}) 교육청 등록증·교습비`,
-    description: `${found.academy.name}의 교육부 나이스(NEIS) 등록 상태(${found.academy.neis.regStatus ?? '미일치'}), 공시 교습비(${formatKrwMan(found.academy.neis.tuition.minKrw)}), 일시수용정원, AI ${getSnapshot().models.length}곳 언급 기록. 출처: GenRank.com`,
+    title,
+    description,
+    alternates: {
+      canonical: routeUrl,
+    },
+    openGraph: {
+      title,
+      description,
+      url: routeUrl,
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

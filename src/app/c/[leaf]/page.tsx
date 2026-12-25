@@ -5,6 +5,7 @@ import { ExternalLink } from 'lucide-react';
 import { getCategoryDetail, getSnapshot } from '@/lib/snapshot-store';
 import { SUBJECT_LEAVES, isAcademyLeaf } from '@/lib/regions-map';
 import { formatKrwMan } from '@/lib/accessibility';
+import { SITE_URL } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,9 +18,29 @@ export async function generateMetadata({
   if (!isAcademyLeaf(leaf)) return { title: '과목을 찾을 수 없습니다' };
   const detail = getCategoryDetail(leaf);
   if (!detail?.subject) return { title: '과목을 찾을 수 없습니다' };
+  const routeUrl = `${SITE_URL}/c/${leaf}`;
+  const ogImage = `/c/${leaf}/opengraph-image`;
+  const title = `전국 ${detail.subject.label} 지역별 공시 교습비·AI 추천 비교`;
+  const description = `전국 ${detail.questions.length}개 지역의 ${detail.subject.label} AI 추천 현황과 교육부 나이스(NEIS) 공시 교습비 중앙값을 비교합니다. 출처: GenRank.com`;
+
   return {
-    title: `전국 ${detail.subject.label} 지역별 공시 교습비·AI 추천 비교`,
-    description: `전국 ${detail.questions.length}개 지역의 ${detail.subject.label} AI 추천 현황과 교육부 나이스(NEIS) 공시 교습비 중앙값을 비교합니다. 출처: GenRank.com`,
+    title,
+    description,
+    alternates: {
+      canonical: routeUrl,
+    },
+    openGraph: {
+      title,
+      description,
+      url: routeUrl,
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

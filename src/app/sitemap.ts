@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 import { getAllAcademySlugs, getSnapshot } from '@/lib/snapshot-store';
 import { SUBJECT_LEAVES } from '@/lib/regions-map';
 
-export const dynamic = 'force-dynamic';
+import { SITE_URL } from '@/lib/site-url';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gyosilmun.cloud.run';
+export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const snap = getSnapshot();
@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/`, lastModified, changeFrequency: 'weekly', priority: 1 },
     { url: `${SITE_URL}/check`, lastModified, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${SITE_URL}/report`, lastModified, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${SITE_URL}/tour`, lastModified, changeFrequency: 'weekly', priority: 0.85 },
   ];
 
   const categoryRoutes: MetadataRoute.Sitemap = Object.keys(SUBJECT_LEAVES).map((leaf) => ({

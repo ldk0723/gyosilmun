@@ -5,6 +5,8 @@ import { getRegionDetail, getSnapshot } from '@/lib/snapshot-store';
 import { getSubjectMeta } from '@/lib/regions-map';
 import { formatKrwMan } from '@/lib/accessibility';
 
+import { SITE_URL } from '@/lib/site-url';
+
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
@@ -15,9 +17,29 @@ export async function generateMetadata({
   const { region } = await params;
   const detail = getRegionDetail(region);
   if (!detail) return { title: '지역을 찾을 수 없습니다' };
+  const routeUrl = `${SITE_URL}/r/${region}`;
+  const ogImage = `/r/${region}/opengraph-image`;
+  const title = `${detail.region.nameKo} 학원 AI 추천 검증`;
+  const description = `${detail.region.nameKo}의 AI 추천 과목 ${detail.questions.length}개(${detail.region.academyCount}개 학원) 교육청 등록·공시 교습비·출처 검증 목록. 출처: GenRank.com`;
+
   return {
-    title: `${detail.region.nameKo} 학원 AI 추천 검증`,
-    description: `${detail.region.nameKo}의 AI 추천 과목 ${detail.questions.length}개(${detail.region.academyCount}개 학원) 교육청 등록·공시 교습비·출처 검증 목록. 출처: GenRank.com`,
+    title,
+    description,
+    alternates: {
+      canonical: routeUrl,
+    },
+    openGraph: {
+      title: `${detail.region.nameKo} AI 추천 학원 검증표`,
+      description,
+      url: routeUrl,
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${detail.region.nameKo} AI 추천 학원 검증표`,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

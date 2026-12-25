@@ -3,14 +3,33 @@ import { Download } from 'lucide-react';
 import { getSnapshot } from '@/lib/snapshot-store';
 import { formatKrwMan } from '@/lib/accessibility';
 import { ReportTableClient } from '@/components/ReportTableClient';
+import { SITE_URL } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const snap = getSnapshot();
+  const title = `전국 ${snap.findings.totalRegions}개 학군 AI 학원 추천 팩트표`;
+  const description = `${snap.weekStart} 기준 전국 ${snap.findings.totalRegions}개 학군·${snap.findings.totalQuestions}개 질문의 수강료 언급률, 공시 교습비 공개율, 블로그·지도 출처 의존도를 비교합니다. 출처: GenRank.com`;
+
   return {
-    title: `전국 ${snap.findings.totalRegions}개 학군 AI 학원 추천 팩트표`,
-    description: `${snap.weekStart} 기준 전국 ${snap.findings.totalRegions}개 학군·${snap.findings.totalQuestions}개 질문의 수강료 언급률, 공시 교습비 공개율, 블로그·지도 출처 의존도를 비교합니다. 출처: GenRank.com`,
+    title,
+    description,
+    alternates: {
+      canonical: `${SITE_URL}/report`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/report`,
+      images: ['/report/opengraph-image'],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/report/opengraph-image'],
+    },
   };
 }
 

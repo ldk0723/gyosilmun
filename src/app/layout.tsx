@@ -3,7 +3,7 @@ import './globals.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gyosilmun.cloud.run';
+import { SITE_URL } from '@/lib/site-url';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -17,9 +17,18 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'ko_KR',
     siteName: '교실문 앞',
+    url: `${SITE_URL}/`,
     title: '교실문 앞 — AI가 추천한 우리 동네 학원 검증표',
     description:
       '상담하러 들어가기 전에 교육청 등록 상태, 공시 교습비, 출발지 거리, AI 인용 출처를 먼저 확인하세요. 출처: GenRank.com',
+    images: ['/opengraph-image'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: '교실문 앞 — AI가 추천한 우리 동네 학원 검증표',
+    description:
+      '상담하러 들어가기 전에 교육청 등록 상태, 공시 교습비, 출발지 거리, AI 인용 출처를 먼저 확인하세요. 출처: GenRank.com',
+    images: ['/opengraph-image'],
   },
 };
 

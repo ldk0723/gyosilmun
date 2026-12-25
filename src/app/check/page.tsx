@@ -2,13 +2,32 @@ import type { Metadata } from 'next';
 import { getSnapshot } from '@/lib/snapshot-store';
 import { getRegionMeta } from '@/lib/regions-map';
 import { PasteCheckClient } from '@/components/PasteCheckClient';
+import { SITE_URL } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
+const CHECK_TITLE = '내가 받은 AI 추천 복붙 검증';
+const CHECK_DESCRIPTION =
+  'ChatGPT, Claude, Gemini, 네이버 AI에게 받은 학원 추천 글을 그대로 붙여 넣으면 교육부 나이스(NEIS) 등록 상태와 공시 교습비, 이번 주 GenRank 측정 여부를 대조합니다.';
+
 export const metadata: Metadata = {
-  title: '내가 받은 AI 추천 복붙 검증',
-  description:
-    'ChatGPT, Claude, Gemini, 네이버 AI에게 받은 학원 추천 글을 그대로 붙여 넣으면 교육부 나이스(NEIS) 등록 상태와 공시 교습비, 이번 주 GenRank 측정 여부를 대조합니다.',
+  title: CHECK_TITLE,
+  description: CHECK_DESCRIPTION,
+  alternates: {
+    canonical: `${SITE_URL}/check`,
+  },
+  openGraph: {
+    title: CHECK_TITLE,
+    description: CHECK_DESCRIPTION,
+    url: `${SITE_URL}/check`,
+    images: ['/check/opengraph-image'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: CHECK_TITLE,
+    description: CHECK_DESCRIPTION,
+    images: ['/check/opengraph-image'],
+  },
 };
 
 export default async function CheckPage({

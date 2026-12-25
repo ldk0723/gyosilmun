@@ -11,14 +11,33 @@ import {
   TourWorkbenchClient,
   type TourAcademyLookup,
 } from '@/components/TourWorkbenchClient';
+import { SITE_URL } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const snap = getSnapshot();
+  const title = '상담 투어 워크스페이스 — 후보 비교표·일정·질문지';
+  const description = `${snap.weekStart} 측정 주 기준 담아 둔 학원 후보 최대 5곳의 상담 견적, 동네 공시 교습비 비교표, 방문 일정(.ics), 체크리스트를 로그인 없이 이 기기에서 관리합니다. 출처: GenRank.com`;
+
   return {
-    title: '상담 투어 워크스페이스 — 후보 비교표·일정·질문지',
-    description: `${snap.weekStart} 측정 주 기준 담아 둔 학원 후보 최대 5곳의 상담 견적, 동네 공시 교습비 비교표, 방문 일정(.ics), 체크리스트를 로그인 없이 이 기기에서 관리합니다. 출처: GenRank.com`,
+    title,
+    description,
+    alternates: {
+      canonical: `${SITE_URL}/tour`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/tour`,
+      images: ['/tour/opengraph-image'],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/tour/opengraph-image'],
+    },
   };
 }
 
