@@ -4,9 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { formatKrwMan } from '@/lib/accessibility';
 import type { NeisMatchStatus } from '@/lib/types';
+import { SaveToTourButton } from './SaveToTourButton';
 
 export interface PreviewAcademy {
   slug: string;
+  questionSlug: string;
   name: string;
   neisStatus: NeisMatchStatus;
   yearsOpen: number | null;
@@ -16,6 +18,9 @@ export interface PreviewAcademy {
   minKrw: number | null;
   maxKrw: number | null;
   aiModelsThisWeek: number;
+  roadAddress: string | null;
+  tel: string | null;
+  genrankEntityUrl: string;
 }
 
 export interface PreviewDistrict {
@@ -215,17 +220,35 @@ export function HomeLivePreview({ items, weekStart }: HomeLivePreviewProps) {
                         <span>AI 6곳 중 {academy.aiModelsThisWeek}곳</span>
                       </p>
                     </div>
-                    <div className="text-right tabular-nums shrink-0">
-                      {academy.tuitionDisclosed ? (
-                        <span className="text-[14px] font-semibold text-[var(--ink)]">
-                          {formatKrwMan(academy.minKrw)}
-                          {academy.maxKrw !== academy.minKrw ? ` ~ ${formatKrwMan(academy.maxKrw)}` : ''}
-                        </span>
-                      ) : (
-                        <span className="text-[13px] font-medium text-[var(--caution)]">
-                          공시 미기재
-                        </span>
-                      )}
+                    <div className="flex items-center gap-3 shrink-0 ml-auto">
+                      <div className="text-right tabular-nums">
+                        {academy.tuitionDisclosed ? (
+                          <span className="text-[14px] font-semibold text-[var(--ink)]">
+                            {formatKrwMan(academy.minKrw)}
+                            {academy.maxKrw !== academy.minKrw ? ` ~ ${formatKrwMan(academy.maxKrw)}` : ''}
+                          </span>
+                        ) : (
+                          <span className="text-[13px] font-medium text-[var(--caution)]">
+                            공시 미기재
+                          </span>
+                        )}
+                      </div>
+                      <SaveToTourButton
+                        compact
+                        item={{
+                          academySlug: academy.slug,
+                          questionSlug: academy.questionSlug,
+                          name: academy.name,
+                          regionLabel: active.regionName,
+                          subjectLabel: active.subjectLabel,
+                          savedWeekStart: weekStart,
+                          savedAiModelsThisWeek: academy.aiModelsThisWeek,
+                          savedDisclosedMinKrw: academy.minKrw,
+                          roadAddress: academy.roadAddress,
+                          tel: academy.tel,
+                          genrankEntityUrl: academy.genrankEntityUrl,
+                        }}
+                      />
                     </div>
                   </li>
                 );

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Check, MapPin, Phone, Plus, ExternalLink } from 'lucide-react';
 import { formatKrwMan } from '@/lib/accessibility';
+import { detectTextClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
 import type { AcademyEntry, AcademyFitVerdict, RegionBenchmark } from '@/lib/types';
 
 interface AcademyLedgerCardProps {
@@ -86,6 +87,11 @@ export function AcademyLedgerCard({
   const searchAddr = encodeURIComponent(neis.roadAddress || academy.name);
   const naverMapUrl = `https://map.naver.com/p/search/${searchAddr}`;
   const cleanTel = neis.tel && !/0000-0000/.test(neis.tel) ? neis.tel : null;
+  const contradictions = detectTextClaimsAgainstNeis(
+    academy.responseExcerpts.map((ex) => ex.excerpt).join('\n'),
+    academy.name,
+    neis,
+  );
 
   const benchCompare =
     neis.tuition.disclosed && neis.tuition.medianKrw !== null && benchmark.medianKrw !== null
@@ -110,6 +116,11 @@ export function AcademyLedgerCard({
             </span>
             {neis.isNewUnder2yr && (
               <span className="font-semibold text-[var(--warn)]">신설 2년 미만</span>
+            )}
+            {contradictions.length > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--caution-tint)] border border-[var(--caution)]/40 text-[12px] font-semibold text-[var(--caution)]">
+                AI-원부 차이 확인
+              </span>
             )}
           </div>
           <span className={`tabular-nums ${pill.cls}`}>{pill.text}</span>
@@ -227,6 +238,31 @@ export function AcademyLedgerCard({
           </div>
         </dl>
 
+        {/* AI-NEIS contradiction callout */}
+        {contradictions.length > 0 && (() => {
+          const topGap = contradictions[0];
+          const matchingExcerpt = academy.responseExcerpts.find((ex) =>
+            ex.excerpt.includes(topGap.claimKeyword),
+          );
+          return (
+            <div className="rounded-md border border-[var(--caution)]/40 bg-[var(--caution-tint)] px-3 py-2.5 text-[13px] space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 font-semibold text-[var(--caution)]">
+                <span className="status-dot bg-[var(--caution)]" aria-hidden="true" />
+                <span>AI 설명과 교육청 원부 차이 — 상담 확인 필요</span>
+              </p>
+              <p className="text-[var(--ink)]">
+                &ldquo;{topGap.claimKeyword}&rdquo; 표현 vs{' '}
+                <strong>{topGap.neisFactLabel}</strong>
+              </p>
+              {matchingExcerpt && (
+                <p className="text-[12px] text-[var(--ink-secondary)] bg-[var(--surface)]/80 border border-[var(--hairline)] rounded px-2.5 py-1.5 leading-snug">
+                  &ldquo;{matchingExcerpt.excerpt}&rdquo;
+                </p>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Verdict reason */}
         {verdict.reasons.length > 0 && (
           <p className="text-[13px] text-[var(--ink-secondary)] bg-[var(--surface-subtle)]/70 rounded-md px-3 py-2">
@@ -247,7 +283,7 @@ export function AcademyLedgerCard({
             }`}
           >
             {selected ? <Check className="w-4 h-4" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
-            <span>{selected ? '질문지에 담김' : '질문지 담기'}</span>
+            <span>{selected ? '투어·질문지에 담김' : '투어·질문지 담기'}</span>
           </button>
 
           {cleanTel && (

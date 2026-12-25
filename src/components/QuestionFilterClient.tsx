@@ -1,9 +1,11 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { ClipboardList, Search, X } from 'lucide-react';
 import { buildConsultationChecklist, evaluateAcademyFit, formatKrwMan } from '@/lib/accessibility';
 import { summarizeEvaluation, type ActiveFilterKey } from '@/lib/filter-summary';
+import { MAX_TOUR_ITEMS, type TourItem } from '@/lib/tour-store';
 import type {
   AcademyEntry,
   FilterCriteria,
@@ -16,6 +18,7 @@ import { CitationBar } from './CitationBar';
 import { AcademyLedgerCard } from './AcademyLedgerCard';
 import { ChecklistDrawer, ChecklistInspector } from './ChecklistDrawer';
 import { StateNotice } from './StateNotice';
+import { useTourStore } from './useTourStore';
 
 interface QuestionFilterClientProps {
   question: QuestionRecord;
@@ -55,9 +58,23 @@ export function QuestionFilterClient({
   const [scale, setScale] = useState<FilterCriteria['scale']>('all');
   const [minYearsOpen, setMinYearsOpen] = useState(0);
 
-  const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
+  const {
+    ready: tourReady,
+    state: tourState,
+    addOrUpdate: addOrUpdateTour,
+    removeItem: removeTourItem,
+  } = useTourStore();
+  const [tourLimitNotice, setTourLimitNotice] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
+
+  const selectedSlugs = useMemo(() => {
+    if (!tourReady) return [];
+    const currentSet = new Set(question.academies.map((a) => a.slug));
+    return tourState.items
+      .map((entry) => entry.academySlug)
+      .filter((slug) => currentSet.has(slug));
+  }, [tourReady, tourState.items, question.academies]);
 
   const activeOrigin = useMemo(() => {
     if (customOrigin) return customOrigin;
@@ -99,9 +116,46 @@ export function QuestionFilterClient({
   );
 
   const handleToggleSelect = (slug: string) => {
-    setSelectedSlugs((prev) =>
-      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug].slice(0, 5),
-    );
+    if (tourState.items.some((entry) => entry.academySlug === slug)) {
+      removeTourItem(slug);
+      setTourLimitNotice(false);
+      return;
+    }
+    const academy = question.academies.find((a) => a.slug === slug);
+    if (!academy) return;
+    const item: TourItem = {
+      academySlug: academy.slug,
+      questionSlug: academy.questionSlug,
+      name: academy.name,
+      regionLabel,
+      subjectLabel,
+      savedWeekStart: question.weekStart,
+      savedAiModelsThisWeek: academy.aiModelsThisWeek,
+      savedDisclosedMinKrw: academy.neis.tuition.minKrw,
+      status: 'planned',
+      quotedTuitionKrw: null,
+      quotedExtraKrw: null,
+      visitDate: '',
+      visitTime: '',
+      checkedQuestions: [],
+      memo: '',
+      roadAddress: academy.neis.roadAddress,
+      tel: academy.neis.tel,
+      genrankEntityUrl: academy.genrankEntityUrl,
+    };
+    const ok = addOrUpdateTour(item);
+    if (!ok && tourState.items.length >= MAX_TOUR_ITEMS) {
+      setTourLimitNotice(true);
+    } else {
+      setTourLimitNotice(false);
+    }
+  };
+
+  const handleClearCurrentQuestion = () => {
+    for (const slug of selectedSlugs) {
+      removeTourItem(slug);
+    }
+    setTourLimitNotice(false);
   };
 
   const handleRemoveFilter = (key: ActiveFilterKey) => {
@@ -270,6 +324,12 @@ export function QuestionFilterClient({
               <option value="300000">30만원 이하</option>
               <option value="400000">40만원 이하</option>
               <option value="600000">60만원 이하</option>
+              {budgetKrw !== null &&
+                ![200000, 300000, 400000, 600000].includes(budgetKrw) && (
+                  <option value={String(budgetKrw)}>
+                    {formatKrwMan(budgetKrw)} 이하
+                  </option>
+                )}
             </select>
           </label>
 
@@ -448,27 +508,65 @@ export function QuestionFilterClient({
         </div>
 
         {/* Sticky desktop ChecklistInspector */}
-        <div className="no-print hidden lg:block sticky top-20">
+        <div className="no-print hidden lg:block sticky top-20 space-y-3">
           <ChecklistInspector
             checklist={checklist}
             onExpand={openDrawer}
-            onRemove={(slug) => setSelectedSlugs((prev) => prev.filter((s) => s !== slug))}
-            onClear={() => setSelectedSlugs([])}
+            onRemove={(slug) => removeTourItem(slug)}
+            onClear={handleClearCurrentQuestion}
           />
+          {tourLimitNotice && (
+            <p
+              role="status"
+              className="rounded-md border border-[var(--caution)]/40 bg-[var(--caution-tint)] px-3 py-2 text-[12px] text-[var(--caution)] font-medium leading-snug"
+            >
+              상담 투어·질문지는 최대 {MAX_TOUR_ITEMS}곳까지 담을 수 있습니다.{' '}
+              <Link href="/tour" className="underline underline-offset-2 text-[var(--ink)]">
+                투어 정리하기
+              </Link>
+            </p>
+          )}
+          {tourReady && tourState.items.length > 0 && (
+            <Link
+              href="/tour"
+              className="touch-target w-full rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] hover:border-[var(--accent)] text-[var(--accent)] text-[14px] font-semibold inline-flex items-center justify-center transition-colors"
+            >
+              상담 투어에서 비교·일정 관리 ({tourState.items.length}곳)
+            </Link>
+          )}
         </div>
       </div>
 
+      {/* Mobile limit notice */}
+      {tourLimitNotice && (
+        <p
+          role="status"
+          className="no-print lg:hidden rounded-md border border-[var(--caution)]/40 bg-[var(--caution-tint)] px-3.5 py-2.5 text-[13px] text-[var(--caution)] font-medium"
+        >
+          상담 투어·질문지는 최대 {MAX_TOUR_ITEMS}곳까지 담을 수 있습니다.{' '}
+          <Link href="/tour" className="underline underline-offset-2 text-[var(--ink)]">
+            투어 정리하기
+          </Link>
+        </p>
+      )}
+
       {/* Mobile sticky bottom tray */}
       {selectedSlugs.length > 0 && (
-        <div className="no-print lg:hidden sticky bottom-3 z-30 flex justify-center">
+        <div className="no-print lg:hidden sticky bottom-3 z-30 flex flex-wrap justify-center gap-2">
           <button
             type="button"
             onClick={openDrawer}
-            className="touch-target px-5 rounded-full bg-[var(--ink)] text-[#faf9f6] font-semibold text-[14px] shadow-md inline-flex items-center gap-2 cursor-pointer"
+            className="touch-target px-4 rounded-full bg-[var(--ink)] text-[#faf9f6] font-semibold text-[14px] shadow-md inline-flex items-center gap-2 cursor-pointer"
           >
             <ClipboardList className="w-4 h-4" aria-hidden="true" />
-            <span>담은 학원 {selectedSlugs.length}곳 상담 질문지 열기</span>
+            <span>질문지 {selectedSlugs.length}곳 열기</span>
           </button>
+          <Link
+            href="/tour"
+            className="touch-target px-4 rounded-full bg-[var(--accent)] text-[#faf9f6] font-semibold text-[14px] shadow-md inline-flex items-center"
+          >
+            투어 ({tourState.items.length}곳)
+          </Link>
         </div>
       )}
 
@@ -477,7 +575,7 @@ export function QuestionFilterClient({
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         onClear={() => {
-          setSelectedSlugs([]);
+          handleClearCurrentQuestion();
           setDrawerOpen(false);
         }}
         returnFocusTo={lastTriggerRef.current}

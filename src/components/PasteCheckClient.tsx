@@ -346,6 +346,27 @@ export function PasteCheckClient({
                       </div>
                     </dl>
 
+                    {item.contradictions && item.contradictions.length > 0 && (
+                      <div
+                        role="status"
+                        className="rounded-md border border-[var(--caution)]/40 bg-[var(--caution-tint)] p-3 text-[13px] space-y-1.5"
+                      >
+                        <p className="inline-flex items-center gap-2 font-semibold text-[var(--caution)]">
+                          <span className="status-dot bg-[var(--caution)]" aria-hidden="true" />
+                          <span>AI 설명과 교육청 원부 차이 — 상담 확인 필요</span>
+                        </p>
+                        {item.contradictions.map((gap, idx) => (
+                          <div key={idx} className="space-y-0.5 text-[var(--ink)]">
+                            <p>
+                              답변 표현 <strong>&ldquo;{gap.claimKeyword}&rdquo;</strong> vs{' '}
+                              <strong>{gap.neisFactLabel}</strong>
+                            </p>
+                            <p className="text-[var(--ink-secondary)]">{gap.advice}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     {item.genrankMatches.length > 0 ? (
                       <div className="rounded-md bg-[var(--accent-tint)] p-3 text-[13px] space-y-1">
                         <p className="font-semibold text-[var(--accent)]">

@@ -153,3 +153,30 @@ test('paste check detects scale_gap contradiction when 소수정예 matches 150-
   assert.equal(res.items[0].contradictions[0].kind, 'scale_gap');
   assert.match(res.items[0].contradictions[0].neisFactLabel, /150명/);
 });
+
+test('GET /api/academy-lookup caps at 5 slugs, handles malformed URI encodings, and sets no-store', async () => {
+  const { GET: lookupGet } = await import('../src/app/api/academy-lookup/route.ts');
+  const q = getQuestionBySlug('services-education-math--seoul-gangnam');
+  assert.ok(q);
+  const slugs = q.academies.slice(0, 7).map((a) => encodeURIComponent(a.slug));
+
+  const req = new NextRequest(
+    `http://localhost/api/academy-lookup?slugs=%E0%A4%A,,${slugs.join(',')}`,
+  );
+  const res = await lookupGet(req);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+
+  const body = (await res.json()) as {
+    weekStart: string;
+    items: Record<
+      string,
+      { academy: { slug: string }; benchmark: unknown; checklistItems: unknown[]; contradictions: unknown[] }
+    >;
+  };
+  assert.ok(body.weekStart);
+  const keys = Object.keys(body.items);
+  assert.equal(keys.length, 5);
+  assert.ok(Array.isArray(body.items[keys[0]].checklistItems));
+  assert.ok(Array.isArray(body.items[keys[0]].contradictions));
+});
