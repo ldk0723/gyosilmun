@@ -112,3 +112,59 @@ test('buildConsultationChecklist prepends 출처 question when responseExcerpts 
   assert.match(checklist.perAcademy[0].items[0].question, /소수정예/);
   assert.match(checklist.perAcademy[0].items[0].question, /223명/);
 });
+
+test('detectTextClaimsAgainstNeis ignores consistent recent founding year claims', () => {
+  const neis = makeNeis({
+    dailyCapacity: 40,
+    scaleLabel: '중형',
+    estblYmd: '20240730',
+    yearsOpen: 2,
+  });
+  assert.deepEqual(
+    detectTextClaimsAgainstNeis('새빛학원은 2024년 개원하여 수업을 운영합니다.', '새빛학원', neis),
+    [],
+  );
+  assert.deepEqual(
+    detectTextClaimsAgainstNeis('새빛학원은 2025년부터 운영하고 있습니다.', '새빛학원', neis),
+    [],
+  );
+  const olderClaim = detectTextClaimsAgainstNeis(
+    '새빛학원은 2024년부터 운영했으며 2014년에 문을 연 본원에서 이어졌습니다.',
+    '새빛학원',
+    neis,
+  );
+  assert.equal(olderClaim.length, 1);
+  assert.equal(olderClaim[0].kind, 'age_gap');
+  assert.equal(olderClaim[0].claimKeyword, '2014년에 문을');
+});
+
+test('detectTextClaimsAgainstNeis returns [] for multi_branch and other_district NEIS matches', () => {
+  const text = '테스트학원은 소수정예 수업으로 알려져 있습니다.';
+  assert.deepEqual(
+    detectTextClaimsAgainstNeis(
+      text,
+      '테스트학원',
+      makeNeis({ status: 'multi_branch', dailyCapacity: 250, scaleLabel: '대형' }),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    detectTextClaimsAgainstNeis(
+      text,
+      '테스트학원',
+      makeNeis({ status: 'other_district', dailyCapacity: 250, scaleLabel: '대형' }),
+    ),
+    [],
+  );
+});
+
+test('detectTextClaimsAgainstNeis does not cross-attribute claims across markdown table rows', () => {
+  const text =
+    '| 탑스카이학원 | 영어와 수학을 함께 관리 | 학생 맞춤 | | 본율학원 | 소수 정예';
+  const gaps = detectTextClaimsAgainstNeis(
+    text,
+    '탑스카이학원',
+    makeNeis({ dailyCapacity: 188, scaleLabel: '대형' }),
+  );
+  assert.deepEqual(gaps, []);
+});

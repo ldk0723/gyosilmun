@@ -80,7 +80,8 @@ const SEGMENT_SPLIT_RE = /(?<=[.!?\n])\s+|\s*[-*•]\s+\*\*|\|\s*\||\n+/;
 const DISCLAIMER_RE = /홍보|어렵습니다|확인해야|주의/;
 const SCALE_CLAIM_RE = /소수\s*정예|소규모\s*수업|소수\s*반|1:1\s*맞춤|일대일/;
 const AGE_CLAIM_RE =
-  /(?:오랜\s*전통|전통\s*있는|수십\s*년|(?:19|20)\d{2}년(?:에\s*문을|부터|\s*개원)|(?:10|15|20|30)년\s*(?:이상|넘게|경력))/;
+  /(?:오랜\s*전통|전통\s*있는|수십\s*년|(?:19|20)\d{2}년(?:에\s*문을|부터|\s*개원)|(?:10|15|20|30)년\s*(?:이상|넘게|경력))/g;
+const CLAIMED_YEAR_RE = /((?:19|20)\d{2})/;
 
 const SCALE_ADVICE =
   '대형 학원 안의 소수 정원 반인지, 실제 한 반 평균 인원과 담임 강사 비율을 상담에서 확인해 보세요.';
@@ -105,12 +106,14 @@ function findTextClaimsWithSegments(
   academyName: string,
   neis: NeisMatchResult,
 ): MatchedGap[] {
-  if (!text || !academyName) return [];
+  if (!text || !academyName || neis.status !== 'exact') return [];
   const nameLower = academyName.trim().toLowerCase();
   const stem = extractCoreStem(academyName);
   const canMatchScale = neis.dailyCapacity !== null && neis.dailyCapacity >= 100;
   const canMatchAge =
     neis.yearsOpen !== null && neis.yearsOpen <= 3 && Boolean(neis.estblYmd?.trim());
+  const estblYearMatch = /^(\d{4})/.exec(neis.estblYmd?.trim() ?? '');
+  const estblYear = estblYearMatch ? Number.parseInt(estblYearMatch[1], 10) : null;
 
   if (!canMatchScale && !canMatchAge) return [];
 
@@ -147,19 +150,27 @@ function findTextClaimsWithSegments(
     }
 
     if (canMatchAge && !seenKinds.has('age_gap')) {
-      const m = AGE_CLAIM_RE.exec(segment);
-      if (m) {
+      for (const m of segment.matchAll(AGE_CLAIM_RE)) {
+        const keyword = m[0];
+        const yearMatch = CLAIMED_YEAR_RE.exec(keyword);
+        if (yearMatch) {
+          const claimedYear = Number.parseInt(yearMatch[1], 10);
+          if (estblYear === null || claimedYear > estblYear - 3) {
+            continue;
+          }
+        }
         seenKinds.add('age_gap');
         const fmt = formatEstblYmd(neis.estblYmd!);
         matches.push({
           segment,
           gap: {
             kind: 'age_gap',
-            claimKeyword: m[0],
+            claimKeyword: keyword,
             neisFactLabel: `나이스 등록 설립일 ${fmt} (${neis.yearsOpen}년차)`,
             advice: AGE_ADVICE,
           },
         });
+        break;
       }
     }
   }
