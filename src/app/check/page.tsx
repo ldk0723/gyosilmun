@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getSnapshot } from '@/lib/snapshot-store';
 import { getRegionMeta } from '@/lib/regions-map';
 import { PasteCheckClient } from '@/components/PasteCheckClient';
-import { SITE_URL } from '@/lib/site-url';
+import { SITE_URL, buildRouteOpenGraph } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,12 +16,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${SITE_URL}/check`,
   },
-  openGraph: {
+  openGraph: buildRouteOpenGraph({
     title: CHECK_TITLE,
     description: CHECK_DESCRIPTION,
     url: `${SITE_URL}/check`,
     images: ['/check/opengraph-image'],
-  },
+  }),
   twitter: {
     card: 'summary_large_image',
     title: CHECK_TITLE,

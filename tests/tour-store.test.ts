@@ -143,10 +143,14 @@ test('sanitizeSafeUrl rejects protocol-relative URLs in parseTourState and build
     JSON.stringify({
       version: 1,
       updatedAt: '2026-12-24T00:00:00Z',
-      items: [sampleItem(1, { genrankEntityUrl: '//evil.example/phish' })],
+      items: [
+        sampleItem(1, { genrankEntityUrl: '//evil.example/phish' }),
+        sampleItem(2, { genrankEntityUrl: '/\\evil.example/phish' }),
+      ],
     }),
   );
   assert.equal(parsed.items[0].genrankEntityUrl, '');
+  assert.equal(parsed.items[1].genrankEntityUrl, '');
 
   const ics = buildConsultationIcs({
     academyName: 'URL 검증 학원',
@@ -158,6 +162,17 @@ test('sanitizeSafeUrl rejects protocol-relative URLs in parseTourState and build
   });
   assert.ok(!ics.includes('\r\nURL:'));
   assert.ok(!ics.includes('//evil.example'));
+
+  const icsBackslash = buildConsultationIcs({
+    academyName: 'URL 검증 학원 2',
+    visitDate: '2026-12-28',
+    visitTime: '14:00',
+    roadAddress: '서울시 강남구',
+    questions: ['교재비 별도인가요?'],
+    pageUrl: '/\\evil.example/tour',
+  });
+  assert.ok(!icsBackslash.includes('\r\nURL:'));
+  assert.ok(!icsBackslash.includes('evil.example'));
 });
 
 test('buildConsultationIcs handles 23:xx rollover, escaping, and empty date/time defaults', () => {

@@ -118,9 +118,9 @@ export function calculateStatutoryRefund(
     statutoryRatio = 1;
     statutoryRefundKrw = safeBaseTuition;
     if (oneThirdCutoffSession >= 1) {
-      nextDropWarning = `1회차 수강 시 환불액이 2/3(${formatWon(twoThirdsRefundKrw)})로 줄어듭니다.`;
+      nextDropWarning = `1회차 수강 시 환불액이 2/3(${formatWon(twoThirdsRefundKrw)})으로 줄어듭니다.`;
     } else if (oneHalfCutoffSession >= 1) {
-      nextDropWarning = `1회차 수강 시 환불액이 1/2(${formatWon(halfRefundKrw)})로 줄어듭니다.`;
+      nextDropWarning = `1회차 수강 시 환불액이 1/2(${formatWon(halfRefundKrw)})으로 줄어듭니다.`;
     } else {
       nextDropWarning = '1회차 수강 시 총 교습 1/2 이상 경과로 법정 반환액이 0원이 됩니다.';
     }
@@ -131,7 +131,7 @@ export function calculateStatutoryRefund(
     const nextDropSession = oneThirdCutoffSession + 1;
     nextDropWarning =
       nextDropSession * 2 < safeTotal
-        ? `${nextDropSession}회차부터는 총 교습 1/3 경과로 환불액이 1/2(${formatWon(halfRefundKrw)})로 줄어듭니다.`
+        ? `${nextDropSession}회차부터는 총 교습 1/3 경과로 환불액이 1/2(${formatWon(halfRefundKrw)})으로 줄어듭니다.`
         : `${nextDropSession}회차부터는 총 교습 1/2 이상 경과로 법정 반환액이 0원이 됩니다.`;
   } else if (safeAttended * 2 < safeTotal) {
     tier = 'under_one_half';

@@ -15,6 +15,7 @@ import {
 import { formatKrwMan } from '@/lib/accessibility';
 import { getRegionMeta, getSubjectMeta } from '@/lib/regions-map';
 import { evaluateConsultationQuote } from '@/lib/quote-receipt';
+import { SITE_URL } from '@/lib/site-url';
 import type { ExcerptClaimGap } from '@/lib/contradiction-analyzer';
 import {
   MAX_TOUR_ITEMS,
@@ -191,13 +192,30 @@ export function TourWorkbenchClient({
     setLookupRetryTick((tick) => tick + 1);
   };
 
+  const resolveLookupStatus = (
+    academy: AcademyEntry | undefined,
+    slug: string,
+  ): { dot: string; label: string } => {
+    if (academy) return neisDotClass(academy);
+    if (failedSlugs.includes(slug)) {
+      return { dot: 'bg-[var(--warn)]', label: '교육청 정보 조회 실패' };
+    }
+    if (resolvedSlugsRef.current.has(slug) && !lookupLoading) {
+      return { dot: 'bg-[var(--ink-muted)]', label: '현재 스냅샷에서 미확인' };
+    }
+    return { dot: 'bg-[var(--ink-muted)]', label: '교육청 정보 확인 중' };
+  };
+
+  const itemSlugsKey = state.items.map((item) => item.academySlug).join('\n');
+  const sharedSlugsKey = sharedEntries.map((entry) => entry.academySlug).join('\n');
+
   // Fetch missing academy metadata for locally saved or shared slugs in batches of up to 5.
   // Aborted requests (including React StrictMode double-invoke) clear in-flight tracking so they retry cleanly.
   useEffect(() => {
     const allSlugs = Array.from(
       new Set([
-        ...state.items.map((item) => item.academySlug),
-        ...sharedEntries.map((entry) => entry.academySlug),
+        ...(itemSlugsKey ? itemSlugsKey.split('\n') : []),
+        ...(sharedSlugsKey ? sharedSlugsKey.split('\n') : []),
       ]),
     );
     const failedSet = new Set(failedSlugs);
@@ -207,7 +225,10 @@ export function TourWorkbenchClient({
         !inFlightSlugsRef.current.has(slug) &&
         !failedSet.has(slug),
     );
-    if (missing.length === 0) return;
+    if (missing.length === 0) {
+      setLookupLoading(false);
+      return;
+    }
 
     const batches: string[][] = [];
     for (let i = 0; i < missing.length; i += MAX_TOUR_ITEMS) {
@@ -281,7 +302,7 @@ export function TourWorkbenchClient({
         inFlightSlugsRef.current.delete(slug);
       }
     };
-  }, [state.items, sharedEntries, failedSlugs, lookupRetryTick]);
+  }, [itemSlugsKey, sharedSlugsKey, failedSlugs, lookupRetryTick]);
 
   const weeklyDiffs = useMemo(
     () => computeTourWeeklyDiffs(state.items, weekStart, (slug) => lookups[slug]?.academy ?? null),
@@ -367,7 +388,7 @@ export function TourWorkbenchClient({
     const lookup = lookups[item.academySlug];
     const questions = (lookup?.checklistItems ?? []).map((q) => `[${q.tag}] ${q.question}`);
     const pageUrl =
-      typeof window !== 'undefined' ? `${window.location.origin}/tour` : 'https://gyosilmun.cloud.run/tour';
+      typeof window !== 'undefined' ? `${window.location.origin}/tour` : `${SITE_URL}/tour`;
     const ics = buildConsultationIcs({
       academyName: item.name,
       visitDate: item.visitDate,
@@ -716,7 +737,7 @@ export function TourWorkbenchClient({
                           <td className="py-3 px-3 text-[var(--ink-secondary)] whitespace-nowrap">
                             {academy
                               ? `${academy.neis.yearsOpen !== null ? `${academy.neis.yearsOpen}년차` : '미기재'} · ${academy.neis.scaleLabel}`
-                              : '조회 중'}
+                              : resolveLookupStatus(academy, item.academySlug).label}
                           </td>
                           <td className="py-3 px-3 text-right text-[var(--accent)] font-semibold">
                             {academy ? `${academy.aiModelsThisWeek}곳` : `${item.savedAiModelsThisWeek}곳`}
@@ -741,14 +762,7 @@ export function TourWorkbenchClient({
             {state.items.map((item) => {
               const lookup = lookups[item.academySlug];
               const academy = lookup?.academy;
-              const isFailed = failedSlugs.includes(item.academySlug);
-              const statusInfo = academy
-                ? neisDotClass(academy)
-                : isFailed
-                  ? { dot: 'bg-[var(--warn)]', label: '교육청 정보 조회 실패' }
-                  : resolvedSlugsRef.current.has(item.academySlug) && !lookupLoading
-                    ? { dot: 'bg-[var(--ink-muted)]', label: '현재 스냅샷에서 미확인' }
-                    : { dot: 'bg-[var(--ink-muted)]', label: '교육청 정보 확인 중' };
+              const statusInfo = resolveLookupStatus(academy, item.academySlug);
 
               const quote =
                 item.quotedTuitionKrw !== null || item.quotedExtraKrw !== null
@@ -906,7 +920,7 @@ export function TourWorkbenchClient({
                                     });
                                   }
                                 }}
-                                className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[15px] text-right tabular-nums"
+                                className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[16px] sm:text-[15px] text-right tabular-nums"
                               />
                               <span className="text-[12px] text-[var(--ink-muted)] shrink-0">만</span>
                             </div>
@@ -935,7 +949,7 @@ export function TourWorkbenchClient({
                                     });
                                   }
                                 }}
-                                className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[15px] text-right tabular-nums"
+                                className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[16px] sm:text-[15px] text-right tabular-nums"
                               />
                               <span className="text-[12px] text-[var(--ink-muted)] shrink-0">만</span>
                             </div>
@@ -955,7 +969,7 @@ export function TourWorkbenchClient({
                               onChange={(e) =>
                                 patchItem(item.academySlug, { visitDate: e.target.value })
                               }
-                              className="touch-target flex-1 min-w-[140px] rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-2.5 text-[14px] tabular-nums"
+                              className="touch-target flex-1 min-w-[140px] rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-2.5 text-[16px] sm:text-[14px] tabular-nums"
                             />
                             <input
                               type="time"
@@ -964,7 +978,7 @@ export function TourWorkbenchClient({
                               onChange={(e) =>
                                 patchItem(item.academySlug, { visitTime: e.target.value })
                               }
-                              className="touch-target w-[124px] rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-2.5 text-[14px] tabular-nums"
+                              className="touch-target w-[124px] rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-2.5 text-[16px] sm:text-[14px] tabular-nums"
                             />
                             <button
                               type="button"
@@ -1047,7 +1061,7 @@ export function TourWorkbenchClient({
                             const checked = item.checkedQuestions.includes(idx);
                             return (
                               <li key={idx}>
-                                <label className="flex items-start gap-2.5 text-[14px] cursor-pointer leading-snug">
+                                <label className="flex items-start gap-2.5 min-h-[44px] py-1.5 text-[14px] cursor-pointer leading-snug">
                                   <input
                                     type="checkbox"
                                     checked={checked}
@@ -1096,7 +1110,7 @@ export function TourWorkbenchClient({
                         rows={2}
                         placeholder="예: 담임 강사 직강 여부, 셔틀 노선, 교재비 포함 범위 메모"
                         onChange={(e) => patchItem(item.academySlug, { memo: e.target.value })}
-                        className="w-full rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 py-2 text-[14px] leading-relaxed"
+                        className="w-full rounded-md border border-[var(--hairline)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 py-2 text-[16px] sm:text-[14px] leading-relaxed"
                       />
                     </div>
                   </div>

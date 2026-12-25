@@ -96,7 +96,7 @@ GENRANK_API_KEY=... npm run snapshot
 | `GET /api/v2/questions/results?slugs=...&language=ko` | [`src/lib/snapshot-refresh.ts:642`](src/lib/snapshot-refresh.ts#L642) | 새 측정 주 감지 시 질문 결과 재조회·NEIS 보강 필드 보존 병합 |
 
 - **주간 자동 갱신 워크플로:** 매주 일요일 05:30 KST(토요일 20:30 UTC)에 [`.github/workflows/refresh-snapshot.yml`](.github/workflows/refresh-snapshot.yml)이 실행되어 `data/snapshot.json`(약 `6.89 MB`)을 갱신·커밋합니다(GitHub Secrets: `GENRANK_API_KEY`, 선택 `NEIS_API_KEY`).
-- **런타임 안전 갱신 & 백오프:** [`src/lib/snapshot-store.ts`](src/lib/snapshot-store.ts)의 `checkNewWeekIfConfigured()`와 [`POST /api/refresh`](src/app/api/refresh/route.ts)는 성공 시 6시간, 실패 시 5분 쿨다운을 적용하고 이전 주차(`item.week_start < latestWeek`)·빈 응답 항목을 걸러낸 뒤 원자적 파일 교체로 저장합니다. 읽기 전용 파일 시스템에서는 `GYOSILMUN_SNAPSHOT_CACHE_PATH` 또는 임시 디렉터리(`/tmp/gyosilmun-snapshot.json`)로 자동 전환합니다.
+- **런타임 안전 갱신 & 백오프:** [`src/lib/snapshot-store.ts`](src/lib/snapshot-store.ts)의 `checkNewWeekIfConfigured()`와 [`POST /api/refresh`](src/app/api/refresh/route.ts)는 성공 시 6시간, 실패 시 5분 쿨다운을 적용하고 이전 주차(`item.week_start < latestWeek`)·빈 응답 항목을 걸러낸 뒤 원자적 파일 교체로 저장합니다. `GYOSILMUN_SNAPSHOT_CACHE_PATH`가 명시적으로 설정된 경우 항상 해당 경로에 저장하며, 미설정 상태에서 `data/snapshot.json`이 읽기 전용(`EACCES`/`EROFS`/`EPERM`)이면 `os.tmpdir()/gyosilmun-snapshot.json`(`/tmp/gyosilmun-snapshot.json`)으로 자동 전환합니다.
 - **시크릿 보호:** `GENRANK_API_KEY`는 스냅샷 스크립트와 서버 측 주간 확인 로직에서만 읽으며, 클라이언트 번들·HTML·로그·저장소에 포함되지 않습니다.
 
 ---

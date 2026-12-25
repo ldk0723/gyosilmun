@@ -8,7 +8,7 @@ import { STATUTORY_REFUND_RULES, buildConsultationChecklist, formatKrwMan } from
 import { detectExcerptClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
 import { PrintChecklistButton } from '@/components/PrintChecklistButton';
 import { SaveToTourButton } from '@/components/SaveToTourButton';
-import { SITE_URL } from '@/lib/site-url';
+import { SITE_URL, buildRouteOpenGraph } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,12 +43,12 @@ export async function generateMetadata({
     alternates: {
       canonical: routeUrl,
     },
-    openGraph: {
+    openGraph: buildRouteOpenGraph({
       title,
       description,
       url: routeUrl,
       images: [ogImage],
-    },
+    }),
     twitter: {
       card: 'summary_large_image',
       title,

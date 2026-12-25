@@ -5,7 +5,7 @@ import { getRegionDetail, getSnapshot } from '@/lib/snapshot-store';
 import { getSubjectMeta } from '@/lib/regions-map';
 import { formatKrwMan } from '@/lib/accessibility';
 
-import { SITE_URL } from '@/lib/site-url';
+import { SITE_URL, buildRouteOpenGraph } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,12 +28,12 @@ export async function generateMetadata({
     alternates: {
       canonical: routeUrl,
     },
-    openGraph: {
+    openGraph: buildRouteOpenGraph({
       title: `${detail.region.nameKo} AI 추천 학원 검증표`,
       description,
       url: routeUrl,
       images: [ogImage],
-    },
+    }),
     twitter: {
       card: 'summary_large_image',
       title: `${detail.region.nameKo} AI 추천 학원 검증표`,

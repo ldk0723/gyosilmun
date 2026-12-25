@@ -540,36 +540,38 @@ export function QuestionFilterClient({
         </div>
       </div>
 
-      {/* Mobile limit notice */}
-      {tourLimitNotice && (
-        <p
-          role="status"
-          className="no-print lg:hidden rounded-md border border-[var(--caution)]/40 bg-[var(--caution-tint)] px-3.5 py-2.5 text-[13px] text-[var(--caution)] font-medium"
-        >
-          상담 투어·질문지는 최대 {MAX_TOUR_ITEMS}곳까지 담을 수 있습니다.{' '}
-          <Link href="/tour" className="underline underline-offset-2 text-[var(--ink)]">
-            투어 정리하기
-          </Link>
-        </p>
-      )}
-
       {/* Mobile sticky bottom tray */}
-      {selectedSlugs.length > 0 && (
-        <div className="no-print lg:hidden sticky bottom-3 z-30 flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={openDrawer}
-            className="touch-target px-4 rounded-full bg-[var(--ink)] text-[#faf9f6] font-semibold text-[14px] shadow-md inline-flex items-center gap-2 cursor-pointer"
-          >
-            <ClipboardList className="w-4 h-4" aria-hidden="true" />
-            <span>질문지 {selectedSlugs.length}곳 열기</span>
-          </button>
-          <Link
-            href="/tour"
-            className="touch-target px-4 rounded-full bg-[var(--accent)] text-[#faf9f6] font-semibold text-[14px] shadow-md inline-flex items-center"
-          >
-            투어 ({tourState.items.length}곳)
-          </Link>
+      {(selectedSlugs.length > 0 || tourLimitNotice) && (
+        <div className="no-print lg:hidden sticky bottom-3 z-30 flex flex-col items-center gap-2">
+          {tourLimitNotice && (
+            <p
+              role="status"
+              className="w-full max-w-md rounded-md border border-[var(--caution)]/40 bg-[var(--caution-tint)] px-3.5 py-2.5 text-[13px] text-[var(--caution)] font-medium shadow-md"
+            >
+              상담 투어·질문지는 최대 {MAX_TOUR_ITEMS}곳까지 담을 수 있습니다.{' '}
+              <Link href="/tour" className="underline underline-offset-2 text-[var(--ink)]">
+                투어 정리하기
+              </Link>
+            </p>
+          )}
+          {selectedSlugs.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={openDrawer}
+                className="touch-target px-4 rounded-full bg-[var(--ink)] text-[#faf9f6] font-semibold text-[14px] shadow-md inline-flex items-center gap-2 cursor-pointer"
+              >
+                <ClipboardList className="w-4 h-4" aria-hidden="true" />
+                <span>질문지 {selectedSlugs.length}곳 열기</span>
+              </button>
+              <Link
+                href="/tour"
+                className="touch-target px-4 rounded-full bg-[var(--accent)] text-[#faf9f6] font-semibold text-[14px] shadow-md inline-flex items-center"
+              >
+                투어 ({tourState.items.length}곳)
+              </Link>
+            </div>
+          )}
         </div>
       )}
 

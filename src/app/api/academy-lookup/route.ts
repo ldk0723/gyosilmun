@@ -21,32 +21,20 @@ interface AcademyLookupItem {
   contradictions: ExcerptClaimGap[];
 }
 
-function safeDecodeSlug(raw: string): string | null {
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return null;
-  }
-}
+const MAX_SCANNED_SLUGS = MAX_TOUR_ITEMS * 4;
 
 export async function GET(req: NextRequest) {
   const snap = getSnapshot();
   const rawSlugs = req.nextUrl.searchParams.get('slugs') ?? '';
-  const uniqueSlugs: string[] = [];
   const seen = new Set<string>();
+  const items: Record<string, AcademyLookupItem> = {};
+  let foundCount = 0;
 
   for (const part of rawSlugs.split(',')) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const decoded = safeDecodeSlug(trimmed)?.trim();
-    if (!decoded || seen.has(decoded)) continue;
-    seen.add(decoded);
-    uniqueSlugs.push(decoded);
-    if (uniqueSlugs.length >= MAX_TOUR_ITEMS) break;
-  }
-
-  const items: Record<string, AcademyLookupItem> = {};
-  for (const slug of uniqueSlugs) {
+    const slug = part.trim();
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    if (seen.size > MAX_SCANNED_SLUGS) break;
     const found = getAcademyBySlug(slug);
     if (!found) continue;
     const { academy, question } = found;
@@ -66,6 +54,8 @@ export async function GET(req: NextRequest) {
       checklistItems: checklist.perAcademy[0]?.items ?? [],
       contradictions,
     };
+    foundCount += 1;
+    if (foundCount >= MAX_TOUR_ITEMS) break;
   }
 
   return NextResponse.json(

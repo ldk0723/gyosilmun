@@ -118,7 +118,7 @@ function sanitizeSafeUrl(value: unknown): string {
   if (
     cleaned.startsWith('https://') ||
     cleaned.startsWith('http://') ||
-    (cleaned.startsWith('/') && !cleaned.startsWith('//'))
+    (cleaned.startsWith('/') && !cleaned.startsWith('//') && !cleaned.startsWith('/\\'))
   ) {
     return cleaned;
   }

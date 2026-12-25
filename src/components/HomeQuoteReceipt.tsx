@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, BookmarkCheck, ClipboardCheck, Copy, ExternalLink, Minus, Plus } from 'lucide-react';
 import { formatKrwMan } from '@/lib/accessibility';
@@ -58,13 +58,15 @@ function tierBadgeLabel(tier: 'before_start' | 'under_one_third' | 'under_one_ha
 }
 
 export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteReceiptProps) {
+  const initialTuitionKrw = presets[0]?.defaultTuitionKrw ?? 450000;
   const [presetSlug, setPresetSlug] = useState(presets[0]?.slug ?? '');
-  const [monthlyTuitionKrw, setMonthlyTuitionKrw] = useState(
-    presets[0]?.defaultTuitionKrw ?? 450000,
-  );
+  const [monthlyTuitionKrw, setMonthlyTuitionKrw] = useState(initialTuitionKrw);
+  const [tuitionDraft, setTuitionDraft] = useState(String(Math.round(initialTuitionKrw / 10000)));
   const [extraMonthlyKrw, setExtraMonthlyKrw] = useState(50000);
+  const [extraDraft, setExtraDraft] = useState('5');
   const [attendedSessions, setAttendedSessions] = useState(3);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<{ kind: 'saved' | 'limit'; text: string } | null>(null);
 
   const { ready, state, hasSlug, addOrUpdate } = useTourStore();
@@ -91,36 +93,71 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
   const halfKrw = Math.round(monthlyTuitionKrw / 2);
   const oneThirdCut = receipt.refund.oneThirdCutoffSession;
   const oneHalfCut = receipt.refund.oneHalfCutoffSession;
-  const tuitionMan = Math.round(monthlyTuitionKrw / 10000);
-  const extraMan = Math.round(extraMonthlyKrw / 10000);
   const topAcademySaved =
     ready && activePreset.topAcademy ? hasSlug(activePreset.topAcademy.academySlug) : false;
+
+  const resetCopied = () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setCopied(false);
+  };
+
+  const scheduleCopiedReset = () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setCopied(false);
+    }, 2000);
+  };
 
   const handleSelectPreset = (preset: QuoteReceiptPreset) => {
     setPresetSlug(preset.slug);
     setMonthlyTuitionKrw(preset.defaultTuitionKrw);
+    setTuitionDraft(String(Math.round(preset.defaultTuitionKrw / 10000)));
     setSaveFeedback(null);
-    setCopied(false);
+    resetCopied();
   };
 
   const handleTuitionInput = (rawValue: string) => {
-    const parsed = Number.parseInt(rawValue, 10);
+    setTuitionDraft(rawValue);
+    setSaveFeedback(null);
+    resetCopied();
+    const trimmed = rawValue.trim();
+    if (!trimmed) {
+      setMonthlyTuitionKrw(0);
+      return;
+    }
+    const parsed = Number.parseInt(trimmed, 10);
     if (!Number.isFinite(parsed) || parsed < 0) {
       setMonthlyTuitionKrw(0);
       return;
     }
-    setMonthlyTuitionKrw(Math.min(10000, parsed) * 10000);
-    setSaveFeedback(null);
+    const clamped = Math.min(10000, parsed);
+    if (clamped !== parsed) setTuitionDraft(String(clamped));
+    setMonthlyTuitionKrw(clamped * 10000);
   };
 
   const handleExtraInput = (rawValue: string) => {
-    const parsed = Number.parseInt(rawValue, 10);
+    setExtraDraft(rawValue);
+    setSaveFeedback(null);
+    resetCopied();
+    const trimmed = rawValue.trim();
+    if (!trimmed) {
+      setExtraMonthlyKrw(0);
+      return;
+    }
+    const parsed = Number.parseInt(trimmed, 10);
     if (!Number.isFinite(parsed) || parsed < 0) {
       setExtraMonthlyKrw(0);
       return;
     }
-    setExtraMonthlyKrw(Math.min(10000, parsed) * 10000);
-    setSaveFeedback(null);
+    const clamped = Math.min(10000, parsed);
+    if (clamped !== parsed) setExtraDraft(String(clamped));
+    setExtraMonthlyKrw(clamped * 10000);
   };
 
   const handleCopyReceipt = async () => {
@@ -129,7 +166,7 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
     try {
       await navigator.clipboard.writeText(textToCopy);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      scheduleCopiedReset();
     } catch {
       try {
         const el = document.createElement('textarea');
@@ -142,9 +179,9 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
         document.execCommand('copy');
         document.body.removeChild(el);
         setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
+        scheduleCopiedReset();
       } catch {
-        setCopied(false);
+        resetCopied();
       }
     }
   };
@@ -185,8 +222,7 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
         ? 'text-[var(--accent)]'
         : 'text-[var(--ink)]';
 
-  const refundBarActive1 =
-    receipt.refund.tier === 'before_start' || receipt.refund.tier === 'under_one_third';
+  const refundBarActive1 = receipt.refund.tier === 'under_one_third';
   const refundBarActive2 = receipt.refund.tier === 'under_one_half';
   const refundBarActive3 = receipt.refund.tier === 'over_one_half';
 
@@ -237,7 +273,7 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {TUITION_PRESETS_MAN.map((man) => {
-                const active = monthlyTuitionKrw === man * 10000;
+                const active = tuitionDraft !== '' && monthlyTuitionKrw === man * 10000;
                 return (
                   <button
                     key={man}
@@ -245,7 +281,9 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
                     aria-pressed={active}
                     onClick={() => {
                       setMonthlyTuitionKrw(man * 10000);
+                      setTuitionDraft(String(man));
                       setSaveFeedback(null);
+                      resetCopied();
                     }}
                     className={`touch-target px-3 rounded-md text-[13px] tabular-nums transition-colors cursor-pointer ${
                       active
@@ -265,9 +303,10 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
                   min={0}
                   max={10000}
                   step={1}
-                  value={tuitionMan}
+                  placeholder="0"
+                  value={tuitionDraft}
                   onChange={(e) => handleTuitionInput(e.target.value)}
-                  className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[15px] text-[var(--ink)] text-right tabular-nums"
+                  className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[16px] sm:text-[15px] text-[var(--ink)] text-right tabular-nums"
                 />
                 <span className="text-[13px] text-[var(--ink-muted)] shrink-0">만원</span>
               </div>
@@ -289,7 +328,7 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {EXTRA_PRESETS_MAN.map((man) => {
-                const active = extraMonthlyKrw === man * 10000;
+                const active = extraDraft !== '' && extraMonthlyKrw === man * 10000;
                 return (
                   <button
                     key={man}
@@ -297,7 +336,9 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
                     aria-pressed={active}
                     onClick={() => {
                       setExtraMonthlyKrw(man * 10000);
+                      setExtraDraft(String(man));
                       setSaveFeedback(null);
+                      resetCopied();
                     }}
                     className={`touch-target px-3 rounded-md text-[13px] tabular-nums transition-colors cursor-pointer ${
                       active
@@ -317,9 +358,10 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
                   min={0}
                   max={10000}
                   step={1}
-                  value={extraMan}
+                  placeholder="0"
+                  value={extraDraft}
                   onChange={(e) => handleExtraInput(e.target.value)}
-                  className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[15px] text-[var(--ink)] text-right tabular-nums"
+                  className="touch-target w-full rounded-md border border-[var(--hairline-strong)] focus:border-[var(--accent)] bg-[var(--bg)] px-3 text-[16px] sm:text-[15px] text-[var(--ink)] text-right tabular-nums"
                 />
                 <span className="text-[13px] text-[var(--ink-muted)] shrink-0">만원</span>
               </div>
@@ -343,7 +385,10 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
               <button
                 type="button"
                 aria-label="수강 회차 줄이기"
-                onClick={() => setAttendedSessions((prev) => Math.max(0, prev - 1))}
+                onClick={() => {
+                  setAttendedSessions((prev) => Math.max(0, prev - 1));
+                  resetCopied();
+                }}
                 disabled={attendedSessions <= 0}
                 className="touch-target w-11 shrink-0 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg)] text-[var(--ink)] inline-flex items-center justify-center hover:bg-[var(--surface-subtle)] disabled:opacity-40 cursor-pointer"
               >
@@ -356,13 +401,19 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
                 max={TOTAL_SESSIONS}
                 step={1}
                 value={attendedSessions}
-                onChange={(e) => setAttendedSessions(Number(e.target.value))}
+                onChange={(e) => {
+                  setAttendedSessions(Number(e.target.value));
+                  resetCopied();
+                }}
                 className="flex-1 min-w-0 h-11 accent-[var(--accent)] cursor-pointer"
               />
               <button
                 type="button"
                 aria-label="수강 회차 늘리기"
-                onClick={() => setAttendedSessions((prev) => Math.min(TOTAL_SESSIONS, prev + 1))}
+                onClick={() => {
+                  setAttendedSessions((prev) => Math.min(TOTAL_SESSIONS, prev + 1));
+                  resetCopied();
+                }}
                 disabled={attendedSessions >= TOTAL_SESSIONS}
                 className="touch-target w-11 shrink-0 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg)] text-[var(--ink)] inline-flex items-center justify-center hover:bg-[var(--surface-subtle)] disabled:opacity-40 cursor-pointer"
               >
@@ -492,11 +543,17 @@ export function HomeQuoteReceipt({ presets, regions, weekStart }: HomeQuoteRecei
               </span>
             </div>
 
+            {receipt.refund.tier === 'before_start' && (
+              <p className="text-[12px] font-semibold text-[var(--accent)]">
+                시작 전: 전액 반환 (1개월 이내 교습 기준)
+              </p>
+            )}
+
             {/* 3-tier horizontal refund bar */}
             <div
               className="grid grid-cols-3 gap-1"
               role="img"
-              aria-label={`환불 구간: ${oneThirdCut}회차 이하 2/3 반환, ${oneHalfCut}회차 이하 1/2 반환, ${oneHalfCut + 1}회차 이상 반환 불가`}
+              aria-label={`환불 구간: 시작 전 전액 반환, ${oneThirdCut}회차 이하 2/3 반환, ${oneHalfCut}회차 이하 1/2 반환, ${oneHalfCut + 1}회차 이상 반환 불가`}
             >
               <div className="space-y-1">
                 <div

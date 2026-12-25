@@ -61,12 +61,12 @@ function extractMetaContent(html: string, attrName: 'name' | 'property', key: st
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const tagRe = /<meta\b[^>]*>/gi;
   const keyRe = new RegExp(`\\b${attrName}=["']${escaped}["']`, 'i');
-  const contentRe = /\bcontent=["']([^"']*)["']/i;
+  const contentRe = /\bcontent=(?:"([^"]*)"|'([^']*)')/i;
   for (const match of html.matchAll(tagRe)) {
     const tag = match[0];
     if (keyRe.test(tag)) {
       const contentMatch = contentRe.exec(tag);
-      return contentMatch ? contentMatch[1].trim() : null;
+      return contentMatch ? (contentMatch[1] ?? contentMatch[2]).trim() : null;
     }
   }
   return null;
@@ -201,11 +201,15 @@ async function main() {
         if (ogPath && !verifiedOgPaths.has(ogPath)) {
           verifiedOgPaths.add(ogPath);
           const ogRes = await fetch(`${BASE}${ogPath}`);
-          const contentType = ogRes.headers.get('content-type') ?? '';
-          if (ogRes.status !== 200) {
-            errors.push(`[OG] ${r} og:image ${ogPath} returned HTTP ${ogRes.status}`);
-          } else if (!contentType.toLowerCase().startsWith('image/png')) {
-            errors.push(`[OG] ${r} og:image ${ogPath} returned content-type "${contentType}" (expected image/png)`);
+          try {
+            const contentType = ogRes.headers.get('content-type') ?? '';
+            if (ogRes.status !== 200) {
+              errors.push(`[OG] ${r} og:image ${ogPath} returned HTTP ${ogRes.status}`);
+            } else if (!contentType.toLowerCase().startsWith('image/png')) {
+              errors.push(`[OG] ${r} og:image ${ogPath} returned content-type "${contentType}" (expected image/png)`);
+            }
+          } finally {
+            await ogRes.body?.cancel();
           }
         }
       }

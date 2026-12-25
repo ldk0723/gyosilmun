@@ -49,11 +49,12 @@ export function SiteNav() {
                   : 'border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink)] font-medium'
               }`}
               aria-current={active ? 'page' : undefined}
+              aria-label={isTour && tourCount > 0 ? `상담 투어 (저장 ${tourCount}곳)` : undefined}
             >
               <span>{item.label}</span>
               {isTour && tourCount > 0 && (
                 <span
-                  aria-label={`저장됨 ${tourCount}곳`}
+                  aria-hidden="true"
                   className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#faf9f6] text-[11px] font-bold tabular-nums leading-none"
                 >
                   {tourCount}
@@ -70,12 +71,18 @@ export function SiteNav() {
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-expanded={menuOpen}
           aria-controls="mobile-site-menu"
-          aria-label={menuOpen ? '메뉴 닫기' : '메뉴 열기'}
+          aria-label={
+            menuOpen
+              ? '메뉴 닫기'
+              : tourCount > 0
+                ? `메뉴 열기 (저장된 상담 투어 ${tourCount}곳)`
+                : '메뉴 열기'
+          }
           className="touch-target min-w-11 px-2 inline-flex items-center justify-center gap-1.5 rounded-md text-[var(--ink)] hover:bg-[var(--surface-subtle)] cursor-pointer"
         >
           {!menuOpen && tourCount > 0 && (
             <span
-              aria-label={`저장된 상담 투어 ${tourCount}곳`}
+              aria-hidden="true"
               className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#faf9f6] text-[11px] font-bold tabular-nums leading-none"
             >
               {tourCount}
@@ -105,10 +112,14 @@ export function SiteNav() {
                     : 'text-[var(--ink)] hover:bg-[var(--surface-subtle)] font-medium'
                 }`}
                 aria-current={active ? 'page' : undefined}
+                aria-label={isTour && tourCount > 0 ? `상담 투어 (저장 ${tourCount}곳)` : undefined}
               >
                 <span>{item.label}</span>
                 {isTour && tourCount > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#faf9f6] text-[12px] font-bold tabular-nums">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#faf9f6] text-[12px] font-bold tabular-nums"
+                  >
                     {tourCount}
                   </span>
                 )}

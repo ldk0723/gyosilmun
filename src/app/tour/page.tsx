@@ -11,7 +11,7 @@ import {
   TourWorkbenchClient,
   type TourAcademyLookup,
 } from '@/components/TourWorkbenchClient';
-import { SITE_URL } from '@/lib/site-url';
+import { SITE_URL, buildRouteOpenGraph } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,12 +26,12 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: `${SITE_URL}/tour`,
     },
-    openGraph: {
+    openGraph: buildRouteOpenGraph({
       title,
       description,
       url: `${SITE_URL}/tour`,
       images: ['/tour/opengraph-image'],
-    },
+    }),
     twitter: {
       card: 'summary_large_image',
       title,

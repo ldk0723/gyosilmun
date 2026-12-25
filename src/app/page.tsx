@@ -13,14 +13,14 @@ import { HomeFinderForm } from '@/components/HomeFinderForm';
 import { HomeLivePreview, type PreviewDistrict } from '@/components/HomeLivePreview';
 import { StateNotice } from '@/components/StateNotice';
 
-import { SITE_URL } from '@/lib/site-url';
+import { SITE_URL, buildRouteOpenGraph } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const snap = getSnapshot();
   const ogTitle = '교실문 앞 — AI가 추천한 우리 동네 학원 검증표';
-  const ogDescription = `AI 답변 중 수강료 금액 언급 ${Math.round(snap.findings.priceMentionRate * 100)}%, 블로그·지도 출처 의존 ${Math.round(snap.findings.blogDirectoryCitationRate * 100)}% (${snap.weekStart} 기준).`;
+  const ogDescription = `AI 답변 중 수강료 금액 언급 ${Math.round(snap.findings.priceMentionRate * 1000) / 10}%, 블로그·지도 출처 의존 ${Math.round(snap.findings.blogDirectoryCitationRate * 100)}% (${snap.weekStart} 기준).`;
 
   return {
     title: `교실문 앞 — AI가 추천한 동네 학원 ${snap.findings.totalQuestions}곳 교육청 대조표`,
@@ -28,12 +28,12 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: `${SITE_URL}/`,
     },
-    openGraph: {
+    openGraph: buildRouteOpenGraph({
       title: ogTitle,
       description: ogDescription,
       url: `${SITE_URL}/`,
       images: ['/opengraph-image'],
-    },
+    }),
     twitter: {
       card: 'summary_large_image',
       title: ogTitle,
