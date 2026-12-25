@@ -129,10 +129,35 @@ test('upsertTourItem updates existing slug in place and sanitizes fields', () =>
   let state = parseTourState(null);
   state = upsertTourItem(state, sampleItem(1, { memo: '초기 메모' }));
   state = upsertTourItem(state, sampleItem(2));
-  state = upsertTourItem(state, sampleItem(1, { memo: '수정된 메모', status: 'shortlist' }));
+  state = upsertTourItem(
+    state,
+    sampleItem(1, { memo: '상담\u0000 메모 \n', status: 'shortlist' }),
+  );
   assert.equal(state.items.length, 2);
-  assert.equal(state.items[0].memo, '수정된 메모');
+  assert.equal(state.items[0].memo, '상담 메모 \n');
   assert.equal(state.items[0].status, 'shortlist');
+});
+
+test('sanitizeSafeUrl rejects protocol-relative URLs in parseTourState and buildConsultationIcs', () => {
+  const parsed = parseTourState(
+    JSON.stringify({
+      version: 1,
+      updatedAt: '2026-12-24T00:00:00Z',
+      items: [sampleItem(1, { genrankEntityUrl: '//evil.example/phish' })],
+    }),
+  );
+  assert.equal(parsed.items[0].genrankEntityUrl, '');
+
+  const ics = buildConsultationIcs({
+    academyName: 'URL 검증 학원',
+    visitDate: '2026-12-28',
+    visitTime: '14:00',
+    roadAddress: '서울시 강남구',
+    questions: ['교재비 별도인가요?'],
+    pageUrl: '//evil.example/tour',
+  });
+  assert.ok(!ics.includes('\r\nURL:'));
+  assert.ok(!ics.includes('//evil.example'));
 });
 
 test('buildConsultationIcs handles 23:xx rollover, escaping, and empty date/time defaults', () => {

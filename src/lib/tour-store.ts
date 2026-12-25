@@ -87,12 +87,15 @@ function trimSurrogateTail(value: string): string {
   return value;
 }
 
-function sanitizeMemo(value: unknown): string {
+function sanitizeMemo(
+  value: unknown,
+  options: { preserveWhitespace?: boolean } = {},
+): string {
   if (typeof value !== 'string') return '';
-  const cleaned = value
+  const normalized = value
     .replace(/\r\n?/g, '\n')
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
-    .trim();
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+  const cleaned = options.preserveWhitespace ? normalized : normalized.trim();
   return trimSurrogateTail(cleaned.slice(0, MAX_MEMO_LENGTH));
 }
 
@@ -115,7 +118,7 @@ function sanitizeSafeUrl(value: unknown): string {
   if (
     cleaned.startsWith('https://') ||
     cleaned.startsWith('http://') ||
-    cleaned.startsWith('/')
+    (cleaned.startsWith('/') && !cleaned.startsWith('//'))
   ) {
     return cleaned;
   }
@@ -205,7 +208,10 @@ function sanitizeCheckedQuestions(value: unknown): number[] {
     .slice(0, MAX_CHECKED_QUESTIONS);
 }
 
-function sanitizeTourItem(raw: unknown): TourItem | null {
+function sanitizeTourItem(
+  raw: unknown,
+  options: { preserveMemoWhitespace?: boolean } = {},
+): TourItem | null {
   if (!isRecord(raw)) return null;
   const academySlug = sanitizeText(raw.academySlug, 240);
   const name = sanitizeText(raw.name, 120);
@@ -226,7 +232,9 @@ function sanitizeTourItem(raw: unknown): TourItem | null {
     visitDate: sanitizeDate(raw.visitDate),
     visitTime: sanitizeTime(raw.visitTime),
     checkedQuestions: sanitizeCheckedQuestions(raw.checkedQuestions),
-    memo: sanitizeMemo(raw.memo),
+    memo: sanitizeMemo(raw.memo, {
+      preserveWhitespace: options.preserveMemoWhitespace,
+    }),
     roadAddress: sanitizeNullableText(raw.roadAddress, 240),
     tel: sanitizeNullableText(raw.tel, 40),
     genrankEntityUrl: sanitizeSafeUrl(raw.genrankEntityUrl),
@@ -270,7 +278,7 @@ export function parseTourState(raw: string | null): TourState {
 }
 
 export function upsertTourItem(state: TourState, item: TourItem): TourState {
-  const sanitized = sanitizeTourItem(item);
+  const sanitized = sanitizeTourItem(item, { preserveMemoWhitespace: true });
   if (!sanitized) return state;
 
   const existingIndex = state.items.findIndex(
