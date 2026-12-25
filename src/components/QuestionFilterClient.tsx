@@ -234,12 +234,15 @@ export function QuestionFilterClient({
   return (
     <div className="space-y-6">
       {/* 1-line summary verdict */}
-      <div className="border-l-[3px] border-[var(--accent)] bg-[var(--surface-subtle)] px-4 py-3.5 rounded-r-md flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[16px] font-semibold text-[var(--ink)] tabular-nums">
-          추천 {question.academies.length}곳 중 교육청 등록 확인 {matchedCount}곳 ·{' '}
-          {budgetKrw !== null || maxKm !== null
-            ? `현재 조건 통과 ${summary.pass}곳, 확인 필요 ${summary.needsCheck}곳`
-            : `수강료 금액을 직접 밝힌 AI 답변 ${question.priceMentionCount}건`}
+      <div className="border border-[var(--hairline)] bg-[var(--surface-subtle)] px-4 py-3.5 rounded-md flex flex-wrap items-baseline justify-between gap-2">
+        <p className="flex items-start gap-2 text-[16px] font-semibold text-[var(--ink)] tabular-nums">
+          <span className="status-dot bg-[var(--accent)] mt-2" aria-hidden="true" />
+          <span>
+            추천 {question.academies.length}곳 중 교육청 등록 확인 {matchedCount}곳 ·{' '}
+            {budgetKrw !== null || maxKm !== null
+              ? `현재 조건 통과 ${summary.pass}곳, 확인 필요 ${summary.needsCheck}곳`
+              : `수강료 금액을 직접 밝힌 AI 답변 ${question.priceMentionCount}건`}
+          </span>
         </p>
         <p className="text-[12px] text-[var(--ink-muted)] tabular-nums">
           측정 주 {question.weekStart} · AI {question.validResponseCount}곳 답변 · 출처: GenRank.com

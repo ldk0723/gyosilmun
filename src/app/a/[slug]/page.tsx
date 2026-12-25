@@ -111,19 +111,18 @@ export default async function AcademyDetailPage({
 
       {/* Official Registration Dossier */}
       <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg overflow-hidden">
-        <div className="h-1 bg-[var(--accent)]" aria-hidden="true" />
+        <div className="bg-[var(--surface-subtle)]/60 border-b border-[var(--hairline)] px-5 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--ink-secondary)] tabular-nums">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className={`status-dot ${statusDot}`} aria-hidden="true" />
+            <span>{neis.regStatus ?? '등록명 미일치'}</span>
+          </span>
+          <span className="text-[12px] text-[var(--ink-muted)]">
+            측정 주 {question.weekStart} · 출처: GenRank.com
+          </span>
+        </div>
         <div className="p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--ink-secondary)] tabular-nums">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span className={`status-dot ${statusDot}`} aria-hidden="true" />
-                  <span>{neis.regStatus ?? '등록명 미일치'}</span>
-                </span>
-                <span className="text-[var(--ink-muted)]">
-                  측정 주 {question.weekStart} · 출처: GenRank.com
-                </span>
-              </div>
               <h1 className="display-heading text-[26px] sm:text-[34px] text-[var(--ink)]">
                 {academy.name}
               </h1>
@@ -390,7 +389,7 @@ export default async function AcademyDetailPage({
             {academy.responseExcerpts.map((ex) => (
               <blockquote
                 key={ex.modelId}
-                className="border-l-2 border-[var(--accent)] bg-[var(--surface-subtle)]/60 rounded-r-md px-4 py-3 text-[14px] text-[var(--ink-secondary)] leading-relaxed"
+                className="border border-[var(--hairline)] bg-[var(--surface-subtle)]/60 rounded-md px-4 py-3 text-[14px] text-[var(--ink-secondary)] leading-relaxed"
               >
                 <span className="font-semibold text-[12px] text-[var(--accent)] block mb-1 tabular-nums">
                   {ex.modelName} · 인용 {ex.citationCount}건 · 수강료 언급{' '}

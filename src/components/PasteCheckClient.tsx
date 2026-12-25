@@ -281,14 +281,6 @@ export function PasteCheckClient({
                 const { neis } = item;
                 const cleanTel = neis.tel && !/0000-0000/.test(neis.tel) ? neis.tel : null;
                 const mapUrl = `https://map.naver.com/p/search/${encodeURIComponent(neis.roadAddress || item.extractedName)}`;
-                const stripe =
-                  neis.status === 'exact'
-                    ? 'border-l-[var(--accent)]'
-                    : neis.status === 'closed_or_paused'
-                      ? 'border-l-[var(--warn)]'
-                      : neis.status === 'unmatched'
-                        ? 'border-l-[var(--hairline-strong)]'
-                        : 'border-l-[var(--caution)]';
                 const dot =
                   neis.status === 'exact'
                     ? 'bg-[var(--accent)]'
@@ -311,7 +303,7 @@ export function PasteCheckClient({
                 return (
                   <article
                     key={item.extractedName}
-                    className={`bg-[var(--surface)] border border-l-[3px] border-[var(--hairline)] rounded-lg p-4 space-y-3 ${stripe}`}
+                    className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-bold text-[17px] text-[var(--ink)]">{item.extractedName}</h3>

@@ -20,17 +20,17 @@ export function StateNotice({
 }: StateNoticeProps) {
   const styles =
     kind === 'error'
-      ? 'border-[var(--hairline)] border-l-[var(--warn)] bg-[var(--warn-tint)] text-[var(--warn)]'
+      ? 'border-[var(--warn)]/35 bg-[var(--warn-tint)] text-[var(--warn)]'
       : kind === 'slow'
-        ? 'border-[var(--hairline)] border-l-[var(--caution)] bg-[var(--caution-tint)] text-[var(--caution)]'
-        : 'border-[var(--hairline)] border-l-[var(--ink)] bg-[var(--surface)] text-[var(--ink)]';
+        ? 'border-[var(--caution)]/35 bg-[var(--caution-tint)] text-[var(--caution)]'
+        : 'border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)]';
 
   const Icon = kind === 'error' ? AlertCircle : kind === 'slow' ? Clock : Inbox;
 
   return (
     <div
       role={kind === 'error' ? 'alert' : 'status'}
-      className={`border border-l-[3px] rounded-md p-5 ${styles}`}
+      className={`border rounded-md p-5 ${styles}`}
     >
       <div className="flex items-start gap-3">
         <Icon className="w-5 h-5 shrink-0 mt-0.5 stroke-[1.75]" aria-hidden="true" />

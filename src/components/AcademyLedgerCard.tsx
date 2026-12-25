@@ -22,35 +22,30 @@ function statusMeta(academy: AcademyEntry) {
       return {
         label: `개원 · ${neis.yearsOpen !== null ? `${neis.yearsOpen}년차` : '설립일 미기재'}`,
         dot: 'bg-[var(--accent)]',
-        stripe: 'border-l-[var(--accent)]',
         text: 'text-[var(--accent)]',
       };
     case 'multi_branch':
       return {
         label: `다수 분관 ${neis.branchCount}곳${neis.branchCountTruncated ? ' 이상' : ''}`,
         dot: 'bg-[var(--caution)]',
-        stripe: 'border-l-[var(--caution)]',
         text: 'text-[var(--caution)]',
       };
     case 'other_district':
       return {
         label: `타 지역 등록 (${neis.admstZoneNm ?? '인근'})`,
         dot: 'bg-[var(--caution)]',
-        stripe: 'border-l-[var(--caution)]',
         text: 'text-[var(--caution)]',
       };
     case 'closed_or_paused':
       return {
         label: `운영 주의 (${neis.regStatus ?? '휴·폐원'})`,
         dot: 'bg-[var(--warn)]',
-        stripe: 'border-l-[var(--warn)]',
         text: 'text-[var(--warn)]',
       };
     default:
       return {
         label: '교육청 등록명 미일치',
         dot: 'bg-[var(--ink-muted)]',
-        stripe: 'border-l-[var(--hairline-strong)]',
         text: 'text-[var(--ink-muted)]',
       };
   }
@@ -102,8 +97,10 @@ export function AcademyLedgerCard({
 
   return (
     <article
-      className={`bg-[var(--surface)] border border-l-[3px] rounded-lg transition-colors ${status.stripe} ${
-        selected ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
+      className={`bg-[var(--surface)] border rounded-lg transition-colors ${
+        selected
+          ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]'
+          : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
       }`}
     >
       <div className="p-4 sm:p-5 space-y-4">
