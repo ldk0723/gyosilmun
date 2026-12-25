@@ -51,13 +51,21 @@ interface ResultsApiResponse {
   results?: GenRankQuestionBatchItem[];
 }
 
+export type RefreshSnapshotOutcome = 'updated' | 'up_to_date' | 'error';
+
 export interface RefreshSnapshotResult {
   checked: boolean;
   updated: boolean;
+  outcome: RefreshSnapshotOutcome;
   currentWeek: string;
   latestWeek: string;
   refreshedQuestions: number;
   message: string;
+}
+
+function isStaleItem(item: GenRankQuestionBatchItem, latestWeek: string): boolean {
+  const weekStart = item.week_start?.trim();
+  return Boolean(weekStart && ISO_DATE_RE.test(weekStart) && weekStart < latestWeek);
 }
 
 function normalizeNameKey(name: string): string {
@@ -134,16 +142,15 @@ function refreshQuestionRecord(
   latestWeek: string,
   modelNameById: Map<string, string>,
 ): QuestionRecord {
+  if (isStaleItem(item, latestWeek)) {
+    return existing;
+  }
+
   const responses = Array.isArray(item.responses) ? item.responses : [];
   const analysis = analyzeQuestionResponses(responses);
 
   if (analysis.validResponseCount === 0) {
-    return {
-      ...existing,
-      weekStart: latestWeek,
-      text: item.question.text?.trim() || existing.text,
-      methodologyVersion: item.methodology_version || existing.methodologyVersion,
-    };
+    return existing;
   }
 
   const existingByName = new Map<string, AcademyEntry>();
@@ -156,22 +163,20 @@ function refreshQuestionRecord(
   }
 
   const entityMetaByName = new Map<string, { id?: string; slug?: string; name: string }>();
-  const entityMetaById = new Map<string, { id?: string; slug?: string; name: string }>();
   for (const ent of item.entities ?? []) {
     const name = (ent.name ?? '').trim();
     if (!name) continue;
-    const meta = { id: ent.id, slug: ent.slug, name };
-    entityMetaByName.set(name, meta);
-    if (ent.id) entityMetaById.set(ent.id, meta);
+    entityMetaByName.set(name, { id: ent.id, slug: ent.slug, name });
   }
 
   const thisWeekModels = new Map<string, Set<string>>();
   const excerptsByName = new Map<string, ResponseExcerpt[]>();
 
   for (const r of responses) {
+    const text = r.response_text ?? '';
+    if (r.status !== 'ok' && !text.trim()) continue;
     const modelId = r.model_id ?? 'unknown';
     const modelName = modelNameById.get(modelId) ?? modelId;
-    const text = r.response_text ?? '';
     const hasPrice = hasConcretePriceMention(text);
     const citationCount = (r.citations ?? []).length;
 
@@ -180,9 +185,6 @@ function refreshQuestionRecord(
       if (!name) continue;
       if (!entityMetaByName.has(name)) {
         entityMetaByName.set(name, { id: ent.id, slug: ent.slug, name });
-      }
-      if (ent.id && !entityMetaById.has(ent.id)) {
-        entityMetaById.set(ent.id, { id: ent.id, slug: ent.slug, name });
       }
       if (!thisWeekModels.has(name)) thisWeekModels.set(name, new Set());
       thisWeekModels.get(name)!.add(modelId);
@@ -521,6 +523,7 @@ export function mergeFreshGenRankWeek(
   for (const item of freshItems) {
     const slug = item?.question?.slug;
     if (!slug || !Object.prototype.hasOwnProperty.call(nextQuestions, slug)) continue;
+    if (isStaleItem(item, latestWeek)) continue;
     nextQuestions[slug] = refreshQuestionRecord(nextQuestions[slug], item, latestWeek, modelNameById);
   }
 
@@ -547,6 +550,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
     return {
       checked: false,
       updated: false,
+      outcome: 'error',
       currentWeek: opts.current.weekStart,
       latestWeek: opts.current.weekStart,
       refreshedQuestions: 0,
@@ -574,6 +578,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
       return {
         checked: true,
         updated: false,
+        outcome: 'error',
         currentWeek: opts.current.weekStart,
         latestWeek: opts.current.weekStart,
         refreshedQuestions: 0,
@@ -586,6 +591,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
       return {
         checked: true,
         updated: false,
+        outcome: 'error',
         currentWeek: opts.current.weekStart,
         latestWeek: opts.current.weekStart,
         refreshedQuestions: 0,
@@ -608,6 +614,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
     return {
       checked: true,
       updated: false,
+      outcome: 'error',
       currentWeek: opts.current.weekStart,
       latestWeek: opts.current.weekStart,
       refreshedQuestions: 0,
@@ -619,6 +626,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
     return {
       checked: true,
       updated: false,
+      outcome: 'up_to_date',
       currentWeek: opts.current.weekStart,
       latestWeek,
       refreshedQuestions: 0,
@@ -642,6 +650,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
         return {
           checked: true,
           updated: false,
+          outcome: 'error',
           currentWeek: opts.current.weekStart,
           latestWeek,
           refreshedQuestions: 0,
@@ -653,6 +662,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
         return {
           checked: true,
           updated: false,
+          outcome: 'error',
           currentWeek: opts.current.weekStart,
           latestWeek,
           refreshedQuestions: 0,
@@ -668,6 +678,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
       return {
         checked: true,
         updated: false,
+        outcome: 'error',
         currentWeek: opts.current.weekStart,
         latestWeek,
         refreshedQuestions: 0,
@@ -676,23 +687,27 @@ export async function refreshSnapshotIfNewerWeek(opts: {
     }
   }
 
-  const matchedSlugs = new Set(
-    freshItems
-      .map((item) => item.question.slug)
-      .filter((slug) => Object.prototype.hasOwnProperty.call(opts.current.questions, slug)),
-  );
+  const freshValidItems = freshItems.filter((item) => {
+    const slug = item.question.slug;
+    if (!Object.prototype.hasOwnProperty.call(opts.current.questions, slug)) return false;
+    if (isStaleItem(item, latestWeek)) return false;
+    const responses = Array.isArray(item.responses) ? item.responses : [];
+    return analyzeQuestionResponses(responses).validResponseCount > 0;
+  });
+  const matchedSlugs = new Set(freshValidItems.map((item) => item.question.slug));
   if (matchedSlugs.size === 0) {
     return {
       checked: true,
       updated: false,
+      outcome: 'error',
       currentWeek: opts.current.weekStart,
       latestWeek,
       refreshedQuestions: 0,
-      message: `새 측정 주(${latestWeek}) 결과가 아직 준비되지 않아 기존 캐시를 유지합니다.`,
+      message: `새 측정 주(${latestWeek})의 유효한 응답 결과가 아직 준비되지 않아 기존 캐시를 유지합니다. 잠시 후 다시 시도해 주세요.`,
     };
   }
 
-  const nextSnapshot = mergeFreshGenRankWeek(opts.current, latestWeek, freshItems);
+  const nextSnapshot = mergeFreshGenRankWeek(opts.current, latestWeek, freshValidItems);
 
   if (opts.persistFn) {
     try {
@@ -701,6 +716,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
       return {
         checked: true,
         updated: false,
+        outcome: 'error',
         currentWeek: opts.current.weekStart,
         latestWeek,
         refreshedQuestions: 0,
@@ -712,6 +728,7 @@ export async function refreshSnapshotIfNewerWeek(opts: {
   return {
     checked: true,
     updated: true,
+    outcome: 'updated',
     currentWeek: nextSnapshot.weekStart,
     latestWeek,
     refreshedQuestions: matchedSlugs.size,

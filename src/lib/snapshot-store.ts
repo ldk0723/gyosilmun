@@ -299,7 +299,7 @@ export async function checkNewWeekIfConfigured(): Promise<RefreshCheckResult> {
         persistFn: persistSnapshotAtomically,
       });
 
-      if (result.updated || result.message.startsWith('현재 최신 측정 주(')) {
+      if (result.outcome === 'updated' || result.outcome === 'up_to_date') {
         nextRefreshAllowedMs = Date.now() + sixHoursMs;
       }
 
