@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Play,
   Printer,
-  RefreshCw,
   Share2,
   Trash2,
 } from 'lucide-react';
@@ -33,6 +32,7 @@ import type {
 } from '@/lib/types';
 import { useTourStore } from './useTourStore';
 import { StateNotice } from './StateNotice';
+import { RefreshStatusButton } from './RefreshStatusButton';
 
 export interface TourAcademyLookup {
   academy: AcademyEntry;
@@ -154,6 +154,7 @@ export function TourWorkbenchClient({
   const [lookups, setLookups] = useState<Record<string, TourAcademyLookup>>(initialLookups);
   const resolvedSlugsRef = useRef<Set<string>>(new Set(Object.keys(initialLookups)));
   const inFlightSlugsRef = useRef<Set<string>>(new Set());
+  const prevWeekStartRef = useRef<string>(weekStart);
   const [failedSlugs, setFailedSlugs] = useState<string[]>([]);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookupRetryTick, setLookupRetryTick] = useState(0);
@@ -164,9 +165,18 @@ export function TourWorkbenchClient({
   );
   const [confirmClear, setConfirmClear] = useState(false);
   const [icsNotice, setIcsNotice] = useState<string | null>(null);
-  const [refreshStatus, setRefreshStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
-  const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
   const [dismissedShare, setDismissedShare] = useState(false);
+
+  useEffect(() => {
+    if (prevWeekStartRef.current === weekStart) return;
+    prevWeekStartRef.current = weekStart;
+    setLookups(initialLookups);
+    resolvedSlugsRef.current = new Set(Object.keys(initialLookups));
+    inFlightSlugsRef.current = new Set();
+    setFailedSlugs([]);
+    setLookupError(null);
+    setLookupRetryTick((tick) => tick + 1);
+  }, [weekStart, initialLookups]);
 
   const sharedEntries = useMemo(
     () => (initialShare ? decodeTourSharePayload(initialShare) : []),
@@ -290,25 +300,6 @@ export function TourWorkbenchClient({
         savedAiModelsThisWeek: academy.aiModelsThisWeek,
         savedDisclosedMinKrw: academy.neis.tuition.minKrw,
       });
-    }
-  };
-
-  const handleCheckLatestWeek = async () => {
-    setRefreshStatus('loading');
-    setRefreshMessage(null);
-    try {
-      const res = await fetch('/api/refresh', { method: 'POST', cache: 'no-store' });
-      if (!res.ok) {
-        setRefreshStatus('error');
-        setRefreshMessage(`최신 측정 주 확인 실패 (HTTP ${res.status})`);
-        return;
-      }
-      const data = (await res.json()) as { message?: string; updated?: boolean };
-      setRefreshStatus('done');
-      setRefreshMessage(data.message ?? `현재 측정 주(${weekStart})를 사용 중입니다.`);
-    } catch {
-      setRefreshStatus('error');
-      setRefreshMessage('네트워크 응답 지연으로 최신 측정 주를 확인하지 못했습니다.');
     }
   };
 
@@ -499,8 +490,8 @@ export function TourWorkbenchClient({
       )}
 
       {/* Weekly diff banner + refresh control */}
-      <section className="no-print bg-[var(--surface)] border border-[var(--hairline)] rounded-lg px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1 text-[13px]">
+      <section className="no-print bg-[var(--surface)] border border-[var(--hairline)] rounded-lg px-4 py-3.5 flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1 text-[13px] pt-2">
           <div className="flex flex-wrap items-center gap-2 text-[var(--ink-secondary)] tabular-nums">
             <span
               className={`status-dot ${changedDiffs.length > 0 ? 'bg-[var(--caution)]' : 'bg-[var(--accent)]'}`}
@@ -517,19 +508,9 @@ export function TourWorkbenchClient({
               <span>· {ready && state.items.length > 0 ? '저장 시점과 동일' : '매주 일요일 자동 갱신'}</span>
             )}
           </div>
-          {refreshMessage && (
-            <p
-              role={refreshStatus === 'error' ? 'alert' : 'status'}
-              className={`text-[12px] ${
-                refreshStatus === 'error' ? 'text-[var(--warn)]' : 'text-[var(--accent)]'
-              }`}
-            >
-              {refreshMessage}
-            </p>
-          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-start gap-2">
           {changedDiffs.length > 0 && (
             <button
               type="button"
@@ -539,18 +520,10 @@ export function TourWorkbenchClient({
               최신 주차로 동기화
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleCheckLatestWeek}
-            disabled={refreshStatus === 'loading'}
-            className="touch-target px-3.5 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] hover:border-[var(--ink)] text-[var(--ink)] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${refreshStatus === 'loading' ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>{refreshStatus === 'loading' ? '확인 중...' : '최신 측정 주 확인'}</span>
-          </button>
+          <RefreshStatusButton
+            currentWeek={weekStart}
+            onUpdated={() => router.refresh()}
+          />
         </div>
       </section>
 

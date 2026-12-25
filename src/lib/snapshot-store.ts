@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { getRegionMeta, getSubjectMeta } from './regions-map.ts';
+import { refreshSnapshotIfNewerWeek } from './snapshot-refresh.ts';
 import type {
   AcademyEntry,
   QuestionRecord,
@@ -9,23 +11,154 @@ import type {
   SubjectLeafKey,
 } from './types.ts';
 
-let cachedSnapshot: SnapshotData | null = null;
-let cachedMtimeMs = 0;
-let nextRefreshAllowedMs = 0;
+export interface RefreshCheckResult {
+  checked: boolean;
+  hasRuntimeKey: boolean;
+  currentWeek: string;
+  latestWeek: string;
+  updated: boolean;
+  message: string;
+  refreshedQuestions?: number;
+}
 
-function getSnapshotFilePath(): string {
+let cachedSnapshot: SnapshotData | null = null;
+let cachedBundledPath = '';
+let cachedRuntimePath = '';
+let cachedBundledMtimeMs: number | null = null;
+let cachedRuntimeMtimeMs: number | null = null;
+let nextRefreshAllowedMs = 0;
+let refreshInFlight: Promise<RefreshCheckResult> | null = null;
+
+function getBundledSnapshotFilePath(): string {
   return path.resolve(process.cwd(), 'data', 'snapshot.json');
 }
 
-export function getSnapshot(): SnapshotData {
-  const filePath = getSnapshotFilePath();
-  const stat = fs.statSync(filePath);
-  if (!cachedSnapshot || stat.mtimeMs !== cachedMtimeMs) {
-    const raw = fs.readFileSync(filePath, 'utf8');
-    cachedSnapshot = JSON.parse(raw) as SnapshotData;
-    cachedMtimeMs = stat.mtimeMs;
+export function getRuntimeSnapshotCachePath(): string {
+  return (
+    process.env.GYOSILMUN_SNAPSHOT_CACHE_PATH?.trim() ||
+    path.join(os.tmpdir(), 'gyosilmun-snapshot.json')
+  );
+}
+
+function statMtimeOrNull(filePath: string): number | null {
+  try {
+    return fs.statSync(filePath).mtimeMs;
+  } catch {
+    return null;
   }
-  return cachedSnapshot;
+}
+
+function isValidSnapshotData(value: unknown): value is SnapshotData {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<SnapshotData>;
+  return (
+    typeof candidate.weekStart === 'string' &&
+    Boolean(candidate.questions) &&
+    typeof candidate.questions === 'object'
+  );
+}
+
+function tryLoadSnapshot(
+  filePath: string,
+  mtimeMs: number | null,
+): { data: SnapshotData; mtimeMs: number } | null {
+  if (mtimeMs === null) return null;
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isValidSnapshotData(parsed)) return null;
+    return { data: parsed, mtimeMs };
+  } catch {
+    return null;
+  }
+}
+
+function writeAtomicJson(targetPath: string, serialized: string): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, serialized, 'utf8');
+    fs.renameSync(tmpPath, targetPath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // Ignore cleanup failures
+    }
+    throw err;
+  }
+}
+
+async function persistSnapshotAtomically(next: SnapshotData): Promise<void> {
+  const serialized = JSON.stringify(next);
+  const bundledPath = getBundledSnapshotFilePath();
+  const runtimePath = getRuntimeSnapshotCachePath();
+  const hasExplicitRuntimePath = Boolean(process.env.GYOSILMUN_SNAPSHOT_CACHE_PATH?.trim());
+
+  if (hasExplicitRuntimePath) {
+    writeAtomicJson(runtimePath, serialized);
+  } else {
+    try {
+      writeAtomicJson(bundledPath, serialized);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException | null)?.code;
+      if (code === 'EACCES' || code === 'EROFS' || code === 'EPERM') {
+        writeAtomicJson(runtimePath, serialized);
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  cachedSnapshot = next;
+  cachedBundledPath = bundledPath;
+  cachedRuntimePath = runtimePath;
+  cachedBundledMtimeMs = statMtimeOrNull(bundledPath);
+  cachedRuntimeMtimeMs = statMtimeOrNull(runtimePath);
+}
+
+export function getSnapshot(): SnapshotData {
+  const bundledPath = getBundledSnapshotFilePath();
+  const runtimePath = getRuntimeSnapshotCachePath();
+  const bundledMtime = statMtimeOrNull(bundledPath);
+  const runtimeMtime = runtimePath === bundledPath ? bundledMtime : statMtimeOrNull(runtimePath);
+
+  if (
+    cachedSnapshot &&
+    cachedBundledPath === bundledPath &&
+    cachedRuntimePath === runtimePath &&
+    cachedBundledMtimeMs === bundledMtime &&
+    cachedRuntimeMtimeMs === runtimeMtime
+  ) {
+    return cachedSnapshot;
+  }
+
+  const bundled = tryLoadSnapshot(bundledPath, bundledMtime);
+  const runtime = runtimePath === bundledPath ? null : tryLoadSnapshot(runtimePath, runtimeMtime);
+
+  let chosen: SnapshotData | null = null;
+  if (bundled && runtime) {
+    if (runtime.data.weekStart > bundled.data.weekStart) {
+      chosen = runtime.data;
+    } else if (bundled.data.weekStart > runtime.data.weekStart) {
+      chosen = bundled.data;
+    } else {
+      chosen = runtime.mtimeMs > bundled.mtimeMs ? runtime.data : bundled.data;
+    }
+  } else {
+    chosen = runtime?.data ?? bundled?.data ?? null;
+  }
+
+  if (!chosen) {
+    throw new Error(`Snapshot file not found or invalid at ${bundledPath}`);
+  }
+
+  cachedSnapshot = chosen;
+  cachedBundledPath = bundledPath;
+  cachedRuntimePath = runtimePath;
+  cachedBundledMtimeMs = bundledMtime;
+  cachedRuntimeMtimeMs = runtimeMtime;
+  return chosen;
 }
 
 export function getQuestionBySlug(slug: string): QuestionRecord | null {
@@ -125,14 +258,7 @@ export function findGenRankMatchesInRegion(
   return hits.slice(0, 3);
 }
 
-export async function checkNewWeekIfConfigured(): Promise<{
-  checked: boolean;
-  hasRuntimeKey: boolean;
-  currentWeek: string;
-  latestWeek: string;
-  updated: boolean;
-  message: string;
-}> {
+export async function checkNewWeekIfConfigured(): Promise<RefreshCheckResult> {
   const snap = getSnapshot();
   const apiKey = process.env.GENRANK_API_KEY?.trim();
   if (!apiKey) {
@@ -144,6 +270,10 @@ export async function checkNewWeekIfConfigured(): Promise<{
       updated: false,
       message: '주간 자동 갱신은 매주 일요일 05:30 KST 기준으로 반영됩니다.',
     };
+  }
+
+  if (refreshInFlight) {
+    return refreshInFlight;
   }
 
   const now = Date.now();
@@ -161,44 +291,41 @@ export async function checkNewWeekIfConfigured(): Promise<{
   }
 
   nextRefreshAllowedMs = now + fiveMinutesMs;
-  try {
-    const res = await fetch('https://www.genrank.com/api/v2/runs?language=ko&scope=regional&weeks=2', {
-      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(4000),
-      cache: 'no-store',
-    });
-    if (!res.ok) {
+  refreshInFlight = (async (): Promise<RefreshCheckResult> => {
+    try {
+      const result = await refreshSnapshotIfNewerWeek({
+        current: snap,
+        apiKey,
+        persistFn: persistSnapshotAtomically,
+      });
+
+      if (result.updated || result.message.startsWith('현재 최신 측정 주(')) {
+        nextRefreshAllowedMs = Date.now() + sixHoursMs;
+      }
+
+      return {
+        checked: result.checked,
+        hasRuntimeKey: true,
+        currentWeek: result.currentWeek,
+        latestWeek: result.latestWeek,
+        updated: result.updated,
+        message: result.message,
+        refreshedQuestions: result.refreshedQuestions,
+      };
+    } catch {
       return {
         checked: true,
         hasRuntimeKey: true,
         currentWeek: snap.weekStart,
         latestWeek: snap.weekStart,
         updated: false,
-        message: `측정 주 확인 응답 지연(HTTP ${res.status}) — 기존 캐시로 유지합니다.`,
+        message: '외부 API 응답 지연으로 기존 스냅샷을 유지합니다.',
       };
     }
-    const data = (await res.json()) as { runs?: Array<{ week_start: string; status: string }> };
-    const latest = data.runs?.find((r) => r.status === 'completed')?.week_start ?? snap.weekStart;
-    nextRefreshAllowedMs = now + sixHoursMs;
-    return {
-      checked: true,
-      hasRuntimeKey: true,
-      currentWeek: snap.weekStart,
-      latestWeek: latest,
-      updated: false,
-      message:
-        latest > snap.weekStart
-          ? `새 측정 주(${latest})가 감지되었습니다. 주간 갱신 작업으로 스냅샷이 곧 반영됩니다.`
-          : `현재 최신 측정 주(${snap.weekStart}) 데이터를 사용 중입니다.`,
-    };
-  } catch {
-    return {
-      checked: true,
-      hasRuntimeKey: true,
-      currentWeek: snap.weekStart,
-      latestWeek: snap.weekStart,
-      updated: false,
-      message: '외부 API 응답 지연으로 기존 스냅샷을 유지합니다.',
-    };
-  }
+  })().finally(() => {
+    refreshInFlight = null;
+  });
+
+  return refreshInFlight;
 }
+
