@@ -108,3 +108,48 @@ test('POST /api/check enforces no-store header, 400 on malformed JSON, and 413 o
   assert.equal(okRes.status, 200);
   assert.equal(okRes.headers.get('cache-control'), 'no-store');
 });
+
+test('paste check detects scale_gap contradiction when 소수정예 matches 150-capacity NEIS row', async () => {
+  const res = await runPasteCheck(
+    {
+      officeCode: 'B10',
+      admstZoneNm: '강남구',
+      regionSlug: 'seoul-gangnam',
+      text: '1. **한빛수학학원**은 소수정예 수업으로 유명한 학원입니다.',
+    },
+    {
+      neisQueryFn: async () => [
+        {
+          ATPT_OFCDC_SC_CODE: 'B10',
+          ATPT_OFCDC_SC_NM: '서울특별시교육청',
+          ADMST_ZONE_NM: '강남구',
+          ACA_INSTI_SC_NM: '학원',
+          ACA_ASNUM: '3000099999',
+          ACA_NM: '한빛수학학원',
+          ESTBL_YMD: '20160301',
+          REG_YMD: '20160301',
+          REG_STTUS_NM: '개원',
+          TOFOR_SMTOT: 300,
+          DTM_RCPTN_ABLTY_NMPR_SMTOT: 150,
+          REALM_SC_NM: '입시.검정 및 보습',
+          LE_ORD_NM: '보통교과',
+          LE_CRSE_LIST_NM: '수학',
+          LE_CRSE_NM: '보습',
+          PSNBY_THCC_CNTNT: '',
+          THCC_OTHBC_YN: 'N',
+          FA_RDNMA: '서울특별시 강남구 테헤란로 100',
+          FA_RDNDA: '3층',
+          FA_RDNZC: '06160',
+          FA_TELNO: '02-000-0000',
+          LOAD_DTM: '20261201',
+        },
+      ],
+    },
+  );
+
+  assert.equal(res.items.length, 1);
+  assert.equal(res.items[0].neis.dailyCapacity, 150);
+  assert.equal(res.items[0].contradictions.length, 1);
+  assert.equal(res.items[0].contradictions[0].kind, 'scale_gap');
+  assert.match(res.items[0].contradictions[0].neisFactLabel, /150명/);
+});

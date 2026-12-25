@@ -1,3 +1,4 @@
+import { detectTextClaimsAgainstNeis } from './contradiction-analyzer.ts';
 import { getSubjectMeta } from './regions-map.ts';
 import type {
   AcademyEntry,
@@ -233,6 +234,18 @@ export function buildConsultationChecklist(
       for (const q of subjectMeta.checklistQuestions) {
         items.push({ tag: '과목', question: q });
       }
+    }
+
+    const claimGaps = detectTextClaimsAgainstNeis(
+      a.responseExcerpts.map((e) => e.excerpt).join('\n'),
+      a.name,
+      a.neis,
+    );
+    for (const gap of [...claimGaps].reverse()) {
+      items.unshift({
+        tag: '출처',
+        question: `AI 설명에는 '${gap.claimKeyword}' 표현이 있으나 ${gap.neisFactLabel}입니다. ${gap.advice}`,
+      });
     }
 
     return {

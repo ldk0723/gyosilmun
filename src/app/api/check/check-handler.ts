@@ -4,6 +4,10 @@ import { SIDO_OFFICES, getRegionMeta } from '@/lib/regions-map';
 import { findGenRankMatchesInRegion } from '@/lib/snapshot-store';
 import { estimateTravelMinutes, haversineKm } from '@/lib/accessibility';
 import { geocodeKoreanAddress } from '@/lib/geocode-client';
+import {
+  detectTextClaimsAgainstNeis,
+  type InlineClaimGap,
+} from '@/lib/contradiction-analyzer';
 import type { NeisAcademyRow, NeisMatchResult } from '@/lib/types';
 
 export interface PasteCheckInput {
@@ -22,6 +26,7 @@ export interface PasteCheckItem {
   distanceKm: number | null;
   walkMin: number | null;
   transitMin: number | null;
+  contradictions: InlineClaimGap[];
   genrankMatches: Array<{
     name: string;
     questionSlug: string;
@@ -165,6 +170,11 @@ export async function runPasteCheck(
     }
 
     const genrankMatches = findGenRankMatchesInRegion(regionMeta?.slug ?? null, stem);
+    const contradictions = detectTextClaimsAgainstNeis(
+      rawText.slice(0, 6000),
+      extractedName,
+      neis,
+    );
 
     return {
       extractedName,
@@ -173,6 +183,7 @@ export async function runPasteCheck(
       distanceKm,
       walkMin,
       transitMin,
+      contradictions,
       genrankMatches,
     };
   });
