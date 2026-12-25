@@ -4,7 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { getAcademyBySlug, getSnapshot } from '@/lib/snapshot-store';
 import { getRegionMeta, getSubjectMeta } from '@/lib/regions-map';
 import { buildConsultationChecklist } from '@/lib/accessibility';
-import { detectTextClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
+import { detectExcerptClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
 import { decodeTourSharePayload, type TourItem } from '@/lib/tour-store';
 import type { AcademyEntry } from '@/lib/types';
 import {
@@ -55,8 +55,8 @@ function buildLookup(slug: string): TourAcademyLookup | null {
   if (!found) return null;
   const { academy, question } = found;
   const checklist = buildConsultationChecklist([academy], academy.leafKey, question.benchmark);
-  const contradictions = detectTextClaimsAgainstNeis(
-    academy.responseExcerpts.map((ex) => ex.excerpt).join('\n'),
+  const contradictions = detectExcerptClaimsAgainstNeis(
+    academy.responseExcerpts,
     academy.name,
     academy.neis,
   );

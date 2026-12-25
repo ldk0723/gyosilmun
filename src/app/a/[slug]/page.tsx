@@ -5,7 +5,7 @@ import { ExternalLink, MapPin, Phone } from 'lucide-react';
 import { getAcademyBySlug, getSnapshot } from '@/lib/snapshot-store';
 import { getRegionMeta, getSubjectMeta } from '@/lib/regions-map';
 import { STATUTORY_REFUND_RULES, buildConsultationChecklist, formatKrwMan } from '@/lib/accessibility';
-import { detectTextClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
+import { detectExcerptClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
 import { PrintChecklistButton } from '@/components/PrintChecklistButton';
 import { SaveToTourButton } from '@/components/SaveToTourButton';
 
@@ -54,8 +54,8 @@ export default async function AcademyDetailPage({
   const modelMap = new Map(snap.models.map((m) => [m.modelId, m.name]));
 
   const checklist = buildConsultationChecklist([academy], academy.leafKey, question.benchmark);
-  const contradictions = detectTextClaimsAgainstNeis(
-    academy.responseExcerpts.map((ex) => ex.excerpt).join('\n'),
+  const contradictions = detectExcerptClaimsAgainstNeis(
+    academy.responseExcerpts,
     academy.name,
     neis,
   );
@@ -213,28 +213,21 @@ export default async function AcademyDetailPage({
             <span>AI 설명과 교육청 원부 차이 — 상담 확인 필요</span>
           </p>
           <div className="space-y-3">
-            {contradictions.map((gap, idx) => {
-              const matchingExcerpt = academy.responseExcerpts.find((ex) =>
-                ex.excerpt.includes(gap.claimKeyword),
-              );
-              return (
-                <div key={idx} className="space-y-1.5 text-[14px] text-[var(--ink)]">
-                  <p>
-                    AI 답변 표현 <strong>&ldquo;{gap.claimKeyword}&rdquo;</strong> vs 교육청 원부{' '}
-                    <strong>{gap.neisFactLabel}</strong>
-                  </p>
-                  {matchingExcerpt && (
-                    <blockquote className="rounded-md bg-[var(--surface)] border border-[var(--hairline)] px-3.5 py-2.5 text-[13px] text-[var(--ink-secondary)] leading-relaxed">
-                      <span className="block text-[11px] font-semibold text-[var(--ink-muted)] mb-1">
-                        {matchingExcerpt.modelName} 원문 발췌
-                      </span>
-                      &ldquo;{matchingExcerpt.excerpt}&rdquo;
-                    </blockquote>
-                  )}
-                  <p className="text-[13px] text-[var(--ink-secondary)]">{gap.advice}</p>
-                </div>
-              );
-            })}
+            {contradictions.map((gap, idx) => (
+              <div key={idx} className="space-y-1.5 text-[14px] text-[var(--ink)]">
+                <p>
+                  AI 답변 표현 <strong>&ldquo;{gap.claimKeyword}&rdquo;</strong> vs 교육청 원부{' '}
+                  <strong>{gap.neisFactLabel}</strong>
+                </p>
+                <blockquote className="rounded-md bg-[var(--surface)] border border-[var(--hairline)] px-3.5 py-2.5 text-[13px] text-[var(--ink-secondary)] leading-relaxed">
+                  <span className="block text-[11px] font-semibold text-[var(--ink-muted)] mb-1">
+                    {gap.modelName} 원문 발췌
+                  </span>
+                  &ldquo;{gap.excerptSentence}&rdquo;
+                </blockquote>
+                <p className="text-[13px] text-[var(--ink-secondary)]">{gap.advice}</p>
+              </div>
+            ))}
           </div>
         </section>
       )}

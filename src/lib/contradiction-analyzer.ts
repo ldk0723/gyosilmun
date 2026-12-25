@@ -3,6 +3,7 @@ import type {
   AcademyEntry,
   NeisMatchResult,
   NeisMatchStatus,
+  ResponseExcerpt,
   SnapshotData,
   SubjectLeafKey,
 } from './types.ts';
@@ -16,15 +17,18 @@ export interface InlineClaimGap {
   advice: string;
 }
 
-export interface ClaimContradiction extends InlineClaimGap {
+export interface ExcerptClaimGap extends InlineClaimGap {
+  modelId: string;
+  modelName: string;
+  excerptSentence: string;
+}
+
+export interface ClaimContradiction extends ExcerptClaimGap {
   questionSlug: string;
   academySlug: string;
   academyName: string;
   regionSlug: string;
   leafKey: SubjectLeafKey;
-  modelId: string;
-  modelName: string;
-  excerptSentence: string;
   dailyCapacity: number | null;
   yearsOpen: number | null;
   estblYmd: string | null;
@@ -186,6 +190,31 @@ export function detectTextClaimsAgainstNeis(
   return findTextClaimsWithSegments(text, academyName, neis).map((m) => m.gap);
 }
 
+export function detectExcerptClaimsAgainstNeis(
+  excerpts: ResponseExcerpt[],
+  academyName: string,
+  neis: NeisMatchResult,
+): ExcerptClaimGap[] {
+  const seenKinds = new Set<ContradictionKind>();
+  const out: ExcerptClaimGap[] = [];
+
+  for (const ex of excerpts) {
+    const hits = findTextClaimsWithSegments(ex.excerpt, academyName, neis);
+    for (const hit of hits) {
+      if (seenKinds.has(hit.gap.kind)) continue;
+      seenKinds.add(hit.gap.kind);
+      out.push({
+        ...hit.gap,
+        modelId: ex.modelId,
+        modelName: ex.modelName,
+        excerptSentence: hit.segment,
+      });
+    }
+  }
+
+  return out;
+}
+
 function selectDiverseBlindspotExamples(
   highConsensus: AcademyEntry[],
 ): ConsensusBlindspotSummary['examples'] {
@@ -246,29 +275,24 @@ export function analyzeSnapshotDiscoveries(snap: SnapshotData): SnapshotDiscover
     for (const a of q.academies) {
       allAcademies.push(a);
 
-      for (const ex of a.responseExcerpts) {
-        const hits = findTextClaimsWithSegments(ex.excerpt, a.name, a.neis);
-        for (const hit of hits) {
-          const dedupeKey = `${a.slug}:${hit.gap.kind}`;
-          if (seenContradictions.has(dedupeKey)) continue;
-          seenContradictions.add(dedupeKey);
-          contradictions.push({
-            ...hit.gap,
-            questionSlug: q.slug,
-            academySlug: a.slug,
-            academyName: a.name,
-            regionSlug: a.regionSlug,
-            leafKey: a.leafKey,
-            modelId: ex.modelId,
-            modelName: ex.modelName,
-            excerptSentence: hit.segment,
-            dailyCapacity: a.neis.dailyCapacity,
-            yearsOpen: a.neis.yearsOpen,
-            estblYmd: a.neis.estblYmd,
-            genrankQuestionUrl: q.links.questionUrl,
-            genrankEntityUrl: a.genrankEntityUrl,
-          });
-        }
+      const excerptGaps = detectExcerptClaimsAgainstNeis(a.responseExcerpts, a.name, a.neis);
+      for (const gap of excerptGaps) {
+        const dedupeKey = `${a.slug}:${gap.kind}`;
+        if (seenContradictions.has(dedupeKey)) continue;
+        seenContradictions.add(dedupeKey);
+        contradictions.push({
+          ...gap,
+          questionSlug: q.slug,
+          academySlug: a.slug,
+          academyName: a.name,
+          regionSlug: a.regionSlug,
+          leafKey: a.leafKey,
+          dailyCapacity: a.neis.dailyCapacity,
+          yearsOpen: a.neis.yearsOpen,
+          estblYmd: a.neis.estblYmd,
+          genrankQuestionUrl: q.links.questionUrl,
+          genrankEntityUrl: a.genrankEntityUrl,
+        });
       }
 
       if (

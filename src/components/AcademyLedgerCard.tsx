@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Check, MapPin, Phone, Plus, ExternalLink } from 'lucide-react';
 import { formatKrwMan } from '@/lib/accessibility';
-import { detectTextClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
+import { detectExcerptClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
 import type { AcademyEntry, AcademyFitVerdict, RegionBenchmark } from '@/lib/types';
 
 interface AcademyLedgerCardProps {
@@ -87,8 +87,8 @@ export function AcademyLedgerCard({
   const searchAddr = encodeURIComponent(neis.roadAddress || academy.name);
   const naverMapUrl = `https://map.naver.com/p/search/${searchAddr}`;
   const cleanTel = neis.tel && !/0000-0000/.test(neis.tel) ? neis.tel : null;
-  const contradictions = detectTextClaimsAgainstNeis(
-    academy.responseExcerpts.map((ex) => ex.excerpt).join('\n'),
+  const contradictions = detectExcerptClaimsAgainstNeis(
+    academy.responseExcerpts,
     academy.name,
     neis,
   );
@@ -241,9 +241,6 @@ export function AcademyLedgerCard({
         {/* AI-NEIS contradiction callout */}
         {contradictions.length > 0 && (() => {
           const topGap = contradictions[0];
-          const matchingExcerpt = academy.responseExcerpts.find((ex) =>
-            ex.excerpt.includes(topGap.claimKeyword),
-          );
           return (
             <div className="rounded-md border border-[var(--caution)]/40 bg-[var(--caution-tint)] px-3 py-2.5 text-[13px] space-y-1.5">
               <p className="inline-flex items-center gap-1.5 font-semibold text-[var(--caution)]">
@@ -254,11 +251,10 @@ export function AcademyLedgerCard({
                 &ldquo;{topGap.claimKeyword}&rdquo; 표현 vs{' '}
                 <strong>{topGap.neisFactLabel}</strong>
               </p>
-              {matchingExcerpt && (
-                <p className="text-[12px] text-[var(--ink-secondary)] bg-[var(--surface)]/80 border border-[var(--hairline)] rounded px-2.5 py-1.5 leading-snug">
-                  &ldquo;{matchingExcerpt.excerpt}&rdquo;
-                </p>
-              )}
+              <p className="text-[12px] text-[var(--ink-secondary)] bg-[var(--surface)]/80 border border-[var(--hairline)] rounded px-2.5 py-1.5 leading-snug">
+                <span className="font-semibold text-[var(--ink-muted)] mr-1.5">{topGap.modelName}:</span>
+                &ldquo;{topGap.excerptSentence}&rdquo;
+              </p>
             </div>
           );
         })()}

@@ -16,7 +16,7 @@ import {
 import { formatKrwMan } from '@/lib/accessibility';
 import { getRegionMeta, getSubjectMeta } from '@/lib/regions-map';
 import { evaluateConsultationQuote } from '@/lib/quote-receipt';
-import type { InlineClaimGap } from '@/lib/contradiction-analyzer';
+import type { ExcerptClaimGap } from '@/lib/contradiction-analyzer';
 import {
   MAX_TOUR_ITEMS,
   buildConsultationIcs,
@@ -38,7 +38,7 @@ export interface TourAcademyLookup {
   academy: AcademyEntry;
   benchmark: RegionBenchmark;
   checklistItems: ConsultationChecklistItem[];
-  contradictions: InlineClaimGap[];
+  contradictions: ExcerptClaimGap[];
 }
 
 interface TourWorkbenchClientProps {
@@ -152,7 +152,12 @@ export function TourWorkbenchClient({
     useTourStore();
 
   const [lookups, setLookups] = useState<Record<string, TourAcademyLookup>>(initialLookups);
-  const requestedSlugsRef = useRef<Set<string>>(new Set(Object.keys(initialLookups)));
+  const resolvedSlugsRef = useRef<Set<string>>(new Set(Object.keys(initialLookups)));
+  const inFlightSlugsRef = useRef<Set<string>>(new Set());
+  const [failedSlugs, setFailedSlugs] = useState<string[]>([]);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookupRetryTick, setLookupRetryTick] = useState(0);
+  const [lookupLoading, setLookupLoading] = useState(false);
 
   const [shareFeedback, setShareFeedback] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(
     null,
@@ -170,50 +175,103 @@ export function TourWorkbenchClient({
   const invalidShare = Boolean(initialShare && sharedEntries.length === 0 && !dismissedShare);
   const showingSharePreview = Boolean(initialShare && sharedEntries.length > 0 && !dismissedShare);
 
-  // Fetch missing academy metadata for locally saved or shared slugs in batches of up to 5
+  const handleRetryLookup = () => {
+    setFailedSlugs([]);
+    setLookupError(null);
+    setLookupRetryTick((tick) => tick + 1);
+  };
+
+  // Fetch missing academy metadata for locally saved or shared slugs in batches of up to 5.
+  // Aborted requests (including React StrictMode double-invoke) clear in-flight tracking so they retry cleanly.
   useEffect(() => {
-    const needed: string[] = [];
-    for (const item of state.items) {
-      if (!requestedSlugsRef.current.has(item.academySlug)) {
-        needed.push(item.academySlug);
-      }
-    }
-    for (const entry of sharedEntries) {
-      if (!requestedSlugsRef.current.has(entry.academySlug)) {
-        needed.push(entry.academySlug);
-      }
-    }
+    const allSlugs = Array.from(
+      new Set([
+        ...state.items.map((item) => item.academySlug),
+        ...sharedEntries.map((entry) => entry.academySlug),
+      ]),
+    );
+    const failedSet = new Set(failedSlugs);
+    const missing = allSlugs.filter(
+      (slug) =>
+        !resolvedSlugsRef.current.has(slug) &&
+        !inFlightSlugsRef.current.has(slug) &&
+        !failedSet.has(slug),
+    );
+    if (missing.length === 0) return;
 
-    const uniqueNeeded = Array.from(new Set(needed)).slice(0, MAX_TOUR_ITEMS);
-    if (uniqueNeeded.length === 0) return;
-
-    for (const slug of uniqueNeeded) {
-      requestedSlugsRef.current.add(slug);
+    const batches: string[][] = [];
+    for (let i = 0; i < missing.length; i += MAX_TOUR_ITEMS) {
+      batches.push(missing.slice(i, i + MAX_TOUR_ITEMS));
     }
 
     const controller = new AbortController();
-    const qs = uniqueNeeded.map((s) => encodeURIComponent(s)).join(',');
+    let cancelled = false;
+    for (const slug of missing) {
+      inFlightSlugsRef.current.add(slug);
+    }
 
-    fetch(`/api/academy-lookup?slugs=${qs}`, {
-      signal: controller.signal,
-      cache: 'no-store',
-    })
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          weekStart: string;
-          items: Record<string, TourAcademyLookup>;
-        };
-        if (data && data.items) {
-          setLookups((prev) => ({ ...prev, ...data.items }));
+    const run = async () => {
+      setLookupLoading(true);
+      const nextFailed: string[] = [];
+
+      for (const batch of batches) {
+        if (controller.signal.aborted || cancelled) break;
+        const qs = batch.map((s) => encodeURIComponent(s)).join(',');
+        try {
+          const res = await fetch(`/api/academy-lookup?slugs=${qs}`, {
+            signal: controller.signal,
+            cache: 'no-store',
+          });
+          if (!res.ok) {
+            nextFailed.push(...batch);
+            for (const slug of batch) inFlightSlugsRef.current.delete(slug);
+            continue;
+          }
+          const data = (await res.json()) as {
+            weekStart: string;
+            items: Record<string, TourAcademyLookup>;
+          };
+          if (controller.signal.aborted || cancelled) break;
+          for (const slug of batch) {
+            inFlightSlugsRef.current.delete(slug);
+            resolvedSlugsRef.current.add(slug);
+          }
+          if (data && data.items) {
+            setLookups((prev) => ({ ...prev, ...data.items }));
+          }
+        } catch (err) {
+          if (
+            controller.signal.aborted ||
+            (err instanceof DOMException && err.name === 'AbortError')
+          ) {
+            break;
+          }
+          nextFailed.push(...batch);
+          for (const slug of batch) inFlightSlugsRef.current.delete(slug);
         }
-      })
-      .catch(() => {
-        // Keep previously loaded items; allow retry on reload
-      });
+      }
 
-    return () => controller.abort();
-  }, [state.items, sharedEntries]);
+      if (!controller.signal.aborted && !cancelled) {
+        setLookupLoading(false);
+        if (nextFailed.length > 0) {
+          setFailedSlugs((prev) => Array.from(new Set([...prev, ...nextFailed])));
+          setLookupError(
+            `일부 학원(${nextFailed.length}곳)의 교육청 정보를 불러오지 못했습니다. 다시 시도해 주세요.`,
+          );
+        }
+      }
+    };
+
+    void run();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      for (const slug of missing) {
+        inFlightSlugsRef.current.delete(slug);
+      }
+    };
+  }, [state.items, sharedEntries, failedSlugs, lookupRetryTick]);
 
   const weeklyDiffs = useMemo(
     () => computeTourWeeklyDiffs(state.items, weekStart, (slug) => lookups[slug]?.academy ?? null),
@@ -335,7 +393,7 @@ export function TourWorkbenchClient({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setIcsNotice(`${item.name} 상담 일정(.ics) 파일을 내려받았습니다.`);
     window.setTimeout(() => setIcsNotice(null), 3500);
   };
@@ -612,6 +670,23 @@ export function TourWorkbenchClient({
             </p>
           )}
 
+          {lookupError && (
+            <div
+              role="alert"
+              className="no-print rounded-md border border-[var(--warn)]/40 bg-[var(--warn-tint)] px-4 py-3 text-[13px] text-[var(--warn)] flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>{lookupError}</span>
+              <button
+                type="button"
+                onClick={handleRetryLookup}
+                disabled={lookupLoading}
+                className="touch-target px-3 rounded-md border border-[var(--warn)]/50 bg-[var(--surface)] text-[var(--warn)] font-semibold text-[13px] hover:bg-[var(--warn)] hover:text-[#faf9f6] transition-colors cursor-pointer disabled:opacity-60"
+              >
+                다시 불러오기
+              </button>
+            </div>
+          )}
+
           {/* Side-by-side comparison table when 2+ items */}
           {state.items.length >= 2 && (
             <section className="bg-[var(--surface)] border border-[var(--hairline)] rounded-lg overflow-hidden">
@@ -693,9 +768,14 @@ export function TourWorkbenchClient({
             {state.items.map((item) => {
               const lookup = lookups[item.academySlug];
               const academy = lookup?.academy;
+              const isFailed = failedSlugs.includes(item.academySlug);
               const statusInfo = academy
                 ? neisDotClass(academy)
-                : { dot: 'bg-[var(--ink-muted)]', label: '교육청 정보 확인 중' };
+                : isFailed
+                  ? { dot: 'bg-[var(--warn)]', label: '교육청 정보 조회 실패' }
+                  : resolvedSlugsRef.current.has(item.academySlug) && !lookupLoading
+                    ? { dot: 'bg-[var(--ink-muted)]', label: '현재 스냅샷에서 미확인' }
+                    : { dot: 'bg-[var(--ink-muted)]', label: '교육청 정보 확인 중' };
 
               const quote =
                 item.quotedTuitionKrw !== null || item.quotedExtraKrw !== null
@@ -804,25 +884,21 @@ export function TourWorkbenchClient({
                           <span className="status-dot bg-[var(--caution)]" aria-hidden="true" />
                           <span>AI 설명과 교육청 원부 차이 — 상담 확인 필요</span>
                         </p>
-                        {lookup.contradictions.map((gap, idx) => {
-                          const matchingExcerpt = lookup.academy.responseExcerpts.find((ex) =>
-                            ex.excerpt.includes(gap.claimKeyword),
-                          );
-                          return (
-                            <div key={idx} className="space-y-1 text-[var(--ink)]">
-                              <p>
-                                AI 표현 <strong>&ldquo;{gap.claimKeyword}&rdquo;</strong> vs{' '}
-                                <strong>{gap.neisFactLabel}</strong>
-                              </p>
-                              {matchingExcerpt && (
-                                <p className="text-[12px] text-[var(--ink-secondary)] bg-[var(--surface)]/80 border border-[var(--hairline)] rounded px-2.5 py-1.5 leading-snug">
-                                  &ldquo;{matchingExcerpt.excerpt}&rdquo;
-                                </p>
-                              )}
-                              <p className="text-[var(--ink-secondary)]">{gap.advice}</p>
-                            </div>
-                          );
-                        })}
+                        {lookup.contradictions.map((gap, idx) => (
+                          <div key={idx} className="space-y-1 text-[var(--ink)]">
+                            <p>
+                              AI 표현 <strong>&ldquo;{gap.claimKeyword}&rdquo;</strong> vs{' '}
+                              <strong>{gap.neisFactLabel}</strong>
+                            </p>
+                            <p className="text-[12px] text-[var(--ink-secondary)] bg-[var(--surface)]/80 border border-[var(--hairline)] rounded px-2.5 py-1.5 leading-snug">
+                              <span className="font-semibold text-[var(--ink-muted)] mr-1.5">
+                                {gap.modelName}:
+                              </span>
+                              &ldquo;{gap.excerptSentence}&rdquo;
+                            </p>
+                            <p className="text-[var(--ink-secondary)]">{gap.advice}</p>
+                          </div>
+                        ))}
                       </div>
                     )}
 

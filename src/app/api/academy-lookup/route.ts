@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAcademyBySlug, getSnapshot } from '@/lib/snapshot-store';
 import { buildConsultationChecklist } from '@/lib/accessibility';
-import { detectTextClaimsAgainstNeis } from '@/lib/contradiction-analyzer';
+import {
+  detectExcerptClaimsAgainstNeis,
+  type ExcerptClaimGap,
+} from '@/lib/contradiction-analyzer';
 import { MAX_TOUR_ITEMS } from '@/lib/tour-store';
 import type {
   AcademyEntry,
   ConsultationChecklistItem,
   RegionBenchmark,
 } from '@/lib/types';
-import type { InlineClaimGap } from '@/lib/contradiction-analyzer';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +18,7 @@ interface AcademyLookupItem {
   academy: AcademyEntry;
   benchmark: RegionBenchmark;
   checklistItems: ConsultationChecklistItem[];
-  contradictions: InlineClaimGap[];
+  contradictions: ExcerptClaimGap[];
 }
 
 function safeDecodeSlug(raw: string): string | null {
@@ -53,8 +55,8 @@ export async function GET(req: NextRequest) {
       academy.leafKey,
       question.benchmark,
     );
-    const contradictions = detectTextClaimsAgainstNeis(
-      academy.responseExcerpts.map((ex) => ex.excerpt).join('\n'),
+    const contradictions = detectExcerptClaimsAgainstNeis(
+      academy.responseExcerpts,
       academy.name,
       academy.neis,
     );

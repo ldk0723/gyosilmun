@@ -168,3 +168,52 @@ test('detectTextClaimsAgainstNeis does not cross-attribute claims across markdow
   );
   assert.deepEqual(gaps, []);
 });
+
+test('detectExcerptClaimsAgainstNeis attributes exact offending excerpt and model (including 파고다원 신촌센터)', async () => {
+  const { detectExcerptClaimsAgainstNeis } = await import(
+    '../src/lib/contradiction-analyzer.ts'
+  );
+
+  // Two-excerpt fixture: excerpt 0 mentions keyword safely on a separate segment; excerpt 1 triggers the gap.
+  const fixtureGaps = detectExcerptClaimsAgainstNeis(
+    [
+      {
+        modelId: 'model-a',
+        modelName: 'Safe Model',
+        excerpt: '### 1:1 맞춤형 소개\n* **한빛학원**은 대형 종합반을 운영합니다.',
+        hasPriceMention: false,
+        citationCount: 1,
+      },
+      {
+        modelId: 'model-b',
+        modelName: 'Claim Model',
+        excerpt: '- **1:1 맞춤 수업 — 한빛학원** 개인별 진도를 강조합니다.',
+        hasPriceMention: false,
+        citationCount: 1,
+      },
+    ],
+    '한빛학원',
+    makeNeis({ dailyCapacity: 250, scaleLabel: '대형' }),
+  );
+  assert.equal(fixtureGaps.length, 1);
+  assert.equal(fixtureGaps[0].modelId, 'model-b');
+  assert.equal(fixtureGaps[0].modelName, 'Claim Model');
+  assert.match(fixtureGaps[0].excerptSentence, /한빛학원/);
+  assert.doesNotMatch(fixtureGaps[0].excerptSentence, /대형 종합반/);
+
+  // Real snapshot verification for 파고다원 신촌센터
+  const snap = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'data', 'snapshot.json'), 'utf8'),
+  ) as SnapshotData;
+  const q = snap.questions['services-education-english--seoul-seodaemun'];
+  const pagoda = q?.academies.find((a) => a.name === '파고다원 신촌센터');
+  assert.ok(pagoda, 'expected 파고다원 신촌센터 in snapshot');
+  const pagodaGaps = detectExcerptClaimsAgainstNeis(
+    pagoda.responseExcerpts,
+    pagoda.name,
+    pagoda.neis,
+  );
+  assert.equal(pagodaGaps.length, 1);
+  assert.equal(pagodaGaps[0].modelName, 'GPT-6 Luna');
+  assert.match(pagodaGaps[0].excerptSentence, /1:1 맞춤 수업이 좋다면 — 파고다원 신촌센터/);
+});
