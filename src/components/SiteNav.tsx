@@ -71,17 +71,17 @@ export function SiteNav() {
           aria-expanded={menuOpen}
           aria-controls="mobile-site-menu"
           aria-label={menuOpen ? '메뉴 닫기' : '메뉴 열기'}
-          className="touch-target w-11 inline-flex items-center justify-center rounded-md text-[var(--ink)] hover:bg-[var(--surface-subtle)] cursor-pointer relative"
+          className="touch-target min-w-11 px-2 inline-flex items-center justify-center gap-1.5 rounded-md text-[var(--ink)] hover:bg-[var(--surface-subtle)] cursor-pointer"
         >
-          {menuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
           {!menuOpen && tourCount > 0 && (
             <span
               aria-label={`저장된 상담 투어 ${tourCount}곳`}
-              className="absolute top-1.5 right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-[#faf9f6] text-[10px] font-bold tabular-nums leading-none"
+              className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--accent)] text-[#faf9f6] text-[11px] font-bold tabular-nums leading-none"
             >
               {tourCount}
             </span>
           )}
+          {menuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
         </button>
       </div>
 
